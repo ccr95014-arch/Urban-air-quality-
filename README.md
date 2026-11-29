@@ -6,6 +6,7 @@
 [![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-v3.4-38bdf8.svg)](https://tailwindcss.com/)
 [![Multi-Agent AI](https://img.shields.io/badge/Autonomous%20Swarm-Orchestrator%20%2B%206%20Agents-cyan.svg)](https://ai.google.dev/)
 [![Hindi Voice AI](https://img.shields.io/badge/Voice%20AI-Hindi%20%2B%20English-emerald.svg)](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API)
+[![Deploy on Render](https://img.shields.io/badge/Deploy%20on-Render-46E3B7.svg?logo=render&logoColor=white)](https://render.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 ---
@@ -81,6 +82,27 @@
 - **Interactive Controls**: Instant filters (`All`, `Critical`, `High`, `Medium`, `In Progress`, `Completed`), live search bar, "Mark All Completed", and "Reset Progress" with modal confirmation.
 - **Full Persistence & Export**: Saves all states to browser `localStorage` (`vayu_rakshak_dev_tracker_v1`) and supports one-click Markdown/JSON report export.
 
+
+---
+
+## ☁️ Live Cloud Deployment on Render
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/indusiaa/Vayu-Rakshak)
+
+This repository includes native, production-grade configuration for **Render**:
+* **`render.yaml`**: Native Infrastructure-as-Code Blueprint with Python 3.12 runtime.
+* **`Procfile`**: Process definition for automatic container startup (`web: uvicorn main:app --host 0.0.0.0 --port $PORT`).
+* **`main.py`**: Root entrypoint handling Render's dynamic `$PORT` environment variable binding.
+
+### 1-Click Render Deployment Instructions:
+1. Log in to [Render Dashboard](https://dashboard.render.com).
+2. Click **New + ➔ Web Service** and select `indusiaa/Vayu-Rakshak`.
+3. Set the following configuration:
+   - **Name**: `vayu-rakshak`
+   - **Runtime**: `Python 3`
+   - **Build Command**: `pip install -r requirements.txt`
+   - **Start Command**: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+4. Click **Create Web Service**. Render will automatically run the build and launch your live application URL.
 
 ---
 

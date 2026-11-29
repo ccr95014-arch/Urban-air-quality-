@@ -45,6 +45,8 @@ app.add_middleware(
 # Mount static assets
 if (BASE_DIR / "static").exists():
     app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+elif (BASE_DIR.parent / "static").exists():
+    app.mount("/static", StaticFiles(directory=str(BASE_DIR.parent / "static")), name="static")
 
 # Global GenAI client instance
 gemini_client = GeminiClient()
@@ -53,9 +55,11 @@ gemini_client = GeminiClient()
 async def serve_index(request: Request):
     """Serves the main PranaRakshak Single Page Application."""
     index_file = BASE_DIR / "templates" / "index.html"
+    if not index_file.exists():
+        index_file = BASE_DIR.parent / "index.html"
     if index_file.exists():
         return HTMLResponse(content=index_file.read_text(encoding="utf-8"))
-    return HTMLResponse(content="<h1>Vayu-Rakshak is running...</h1>")
+    return HTMLResponse(content="<h1>Vayu-Rakshak is running on Render...</h1>")
 
 @app.get("/api/presets")
 async def get_city_presets():

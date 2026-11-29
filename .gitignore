@@ -8,5 +8,6 @@ env/
 venv/
 .idea/
 .vscode/
+.vercel/
 Thumbs.db
 .DS_Store
