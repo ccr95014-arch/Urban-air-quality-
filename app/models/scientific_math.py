@@ -10,7 +10,7 @@ Implements:
 from typing import Dict, Any, List
 from .schemas import (
     CADRCalculationRequest, CADRCalculationResponse,
-    HouseholdProfile, HealthImpactResponse, MemberImpact
+    HouseholdProfile, HealthImpactRequest, HealthImpactResponse, MemberImpact
 )
 
 # Filter efficiency coefficients for sub-micron particulate matter (PM2.5)
