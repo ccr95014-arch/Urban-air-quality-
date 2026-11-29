@@ -1,0 +1,73 @@
+/* Custom styling for PranaRakshak (प्राणरक्षक) */
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 15px rgba(16, 185, 129, 0.4), inset 0 0 15px rgba(16, 185, 129, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 25px rgba(16, 185, 129, 0.8), inset 0 0 20px rgba(16, 185, 129, 0.4);
+  }
+}
+
+@keyframes severePulse {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 28px rgba(239, 68, 68, 0.9);
+  }
+}
+
+.air-pulse-safe {
+  animation: pulseGlow 2.5s infinite ease-in-out;
+}
+
+.air-pulse-severe {
+  animation: severePulse 1.8s infinite ease-in-out;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* Soft gradients */
+.bg-glass {
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.bg-glass-card {
+  background: rgba(30, 41, 59, 0.65);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* Slider styling */
+input[type=range] {
+  accent-color: #10b981;
+}
+
+/* Badge glow */
+.badge-severe {
+  background: linear-gradient(135deg, #7f1d1d 0%, #dc2626 100%);
+  border: 1px solid #ef4444;
+}
+
+.badge-optimal {
+  background: linear-gradient(135deg, #064e3b 0%, #10b981 100%);
+  border: 1px solid #34d399;
+}

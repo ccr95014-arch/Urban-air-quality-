@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request, UploadFile, File
 from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
 
 from .models.schemas import (
     HouseholdProfile, CADRCalculationRequest, CADRCalculationResponse,
@@ -23,6 +24,14 @@ app = FastAPI(
     title="PranaRakshak (प्राणरक्षक) — Winter Smog & Clean Air Assistant",
     description="GenAI-powered clean-air assistant helping families and communities navigate severe winter smog and urban air pollution.",
     version="1.0.0"
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 # Mount static assets
