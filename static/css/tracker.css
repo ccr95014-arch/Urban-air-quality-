@@ -1,28 +1,29 @@
 /* ==========================================================================
    Vayu-Rakshak — Premium SaaS Development Tracker Stylesheet
-   Theme: Dark Navy & Emerald Green with Glassmorphism
+   Theme: Deep Charcoal (#0B1010) & Emerald Green (#10B981) + Cyan (#22D3EE)
    ========================================================================== */
 
 /* Tracker Card Glassmorphic Background */
 .tracker-glass-card {
-  background: rgba(11, 23, 42, 0.72);
+  background: rgba(15, 23, 23, 0.82);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid rgba(16, 185, 129, 0.15);
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.65), 0 0 1px 1px rgba(255, 255, 255, 0.04) inset;
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .tracker-glass-card:hover {
-  border-color: rgba(16, 185, 129, 0.35);
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 0 15px -2px rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.4);
+  box-shadow: 0 14px 35px -5px rgba(0, 0, 0, 0.8), 0 0 20px -2px rgba(16, 185, 129, 0.2);
   transform: translateY(-2px);
 }
 
 /* Header Banner Glow */
 .tracker-banner {
-  background: linear-gradient(135deg, rgba(6, 78, 59, 0.35) 0%, rgba(15, 23, 42, 0.85) 50%, rgba(8, 47, 73, 0.3) 100%);
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.25) 0%, rgba(11, 16, 16, 0.92) 50%, rgba(8, 47, 73, 0.2) 100%);
   border: 1px solid rgba(16, 185, 129, 0.25);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  box-shadow: 0 12px 35px 0 rgba(0, 0, 0, 0.6);
 }
 
 /* Animated Shimmer for Progress Bar */
@@ -92,7 +93,7 @@
   height: 1.15rem;
   border: 1.5px solid rgba(100, 116, 139, 0.6);
   border-radius: 0.375rem;
-  background-color: rgba(15, 23, 42, 0.6);
+  background-color: rgba(11, 16, 16, 0.8);
   cursor: pointer;
   display: inline-grid;
   place-content: center;
@@ -126,14 +127,14 @@
   font-weight: 600;
   border-radius: 0.5rem;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(15, 23, 42, 0.6);
+  background: rgba(15, 23, 23, 0.8);
   color: #94a3b8;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .tracker-filter-btn:hover {
-  background: rgba(30, 41, 59, 0.8);
+  background: rgba(25, 38, 38, 0.9);
   color: #f1f5f9;
   border-color: rgba(255, 255, 255, 0.15);
 }
@@ -147,15 +148,15 @@
 
 /* SaaS Metric Stat Box */
 .stat-box {
-  background: rgba(15, 23, 42, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 0.75rem;
+  background: rgba(15, 23, 23, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 0.875rem;
   padding: 0.85rem 1rem;
   transition: border-color 0.2s ease;
 }
 
 .stat-box:hover {
-  border-color: rgba(255, 255, 255, 0.15);
+  border-color: rgba(16, 185, 129, 0.25);
 }
 
 /* Smooth pulse for active tasks */

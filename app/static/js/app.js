@@ -151,6 +151,15 @@ function switchTab(tabId) {
     targetBtn.classList.remove("text-slate-400");
   }
 
+  // Sync sidebar navigation links
+  document.querySelectorAll(".sidebar-link").forEach(el => {
+    if (el.getAttribute("data-tab") === tabId) {
+      el.classList.add("active");
+    } else {
+      el.classList.remove("active");
+    }
+  });
+
   initLucide();
   if (tabId === "dashboard" && state.diurnalChart) {
     state.diurnalChart.resize();
@@ -163,11 +172,45 @@ function switchTab(tabId) {
   }
 }
 
+// Collapsible Sidebar Helpers
+function toggleSidebar() {
+  const sidebar = document.getElementById("commandSidebar");
+  const overlay = document.getElementById("sidebarOverlay");
+  if (!sidebar) return;
+  if (window.innerWidth < 1024) {
+    sidebar.classList.toggle("hidden");
+    if (overlay) overlay.classList.toggle("hidden");
+  } else {
+    sidebar.classList.toggle("hidden");
+  }
+}
+
+function closeMobileSidebar() {
+  if (window.innerWidth < 1024) {
+    const sidebar = document.getElementById("commandSidebar");
+    const overlay = document.getElementById("sidebarOverlay");
+    if (sidebar) sidebar.classList.add("hidden");
+    if (overlay) overlay.classList.add("hidden");
+  }
+}
+
 function initTabs() {
   document.querySelectorAll(".nav-tab").forEach(btn => {
     btn.addEventListener("click", () => {
       const tab = btn.getAttribute("data-tab");
       switchTab(tab);
+    });
+  });
+
+  document.querySelectorAll(".sidebar-link").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const tab = btn.getAttribute("data-tab");
+      if (tab) {
+        switchTab(tab);
+        if (window.innerWidth < 1024) {
+          closeMobileSidebar();
+        }
+      }
     });
   });
 }
@@ -231,15 +274,15 @@ function updateDashboardData(cityName) {
   if (dashAqiVal) dashAqiVal.textContent = data.current_aqi;
   if (dashCategoryBadge) dashCategoryBadge.textContent = data.category;
   if (dashPrimaryPollutant) dashPrimaryPollutant.textContent = data.primary_pollutants.slice(0, 2).join(", ");
-  if (dashPm25Val) dashPm25Val.innerHTML = `${pm25Val} <span class="text-sm font-normal text-slate-400">µg/m³</span>`;
+  if (dashPm25Val) dashPm25Val.textContent = pm25Val;
   if (dashWhoMultiple) dashWhoMultiple.textContent = `${whoMultiple}x`;
   if (dashCigEquiv) dashCigEquiv.textContent = cigsDaily;
 
   if (dashInversionStatus) {
     dashInversionStatus.textContent = data.current_aqi > 350 ? "Severe Morning Cap" : "Moderate Boundary Layer";
   }
-  if (dashTemp) dashTemp.textContent = `${data.temp_c}°C`;
-  if (dashWindSpeed) dashWindSpeed.textContent = `${data.wind_speed_kmh} km/h`;
+  if (dashTemp) dashTemp.textContent = data.temp_c;
+  if (dashWindSpeed) dashWindSpeed.textContent = data.wind_speed_kmh;
 
   // 3-Hour Predictive Flash Alert Text
   const flashTrajectoryText = document.getElementById("flashTrajectoryText");
@@ -456,7 +499,7 @@ function initMultiAgentCommandCentre() {
   ];
 
   grid.innerHTML = agents.map(a => `
-    <div class="bg-glass-card rounded-2xl p-4 border border-slate-800 space-y-3 shadow-lg hover:border-slate-700 transition">
+    <div class="command-card rounded-2xl p-4 border border-slate-800 space-y-3 shadow-lg hover:border-slate-700 transition">
       <div class="flex items-center justify-between">
         <div class="flex items-center space-x-2">
           <div class="w-8 h-8 rounded-lg bg-${a.color}-500/10 text-${a.color}-400 flex items-center justify-center">
@@ -521,7 +564,7 @@ function renderFamilyGuardian() {
     else if (m.age >= 68) { tierBadge = "bg-purple-950 text-purple-300 border-purple-800"; tierText = "Geriatric (Cardiovascular Risk)"; }
 
     return `
-      <div class="bg-glass-card rounded-2xl p-4 border border-slate-800 space-y-3 shadow-lg relative">
+      <div class="command-card rounded-2xl p-4 border border-slate-800 space-y-3 shadow-lg relative">
         <button onclick="removeFamilyMember('${m.id}')" class="absolute top-3 right-3 text-slate-500 hover:text-red-400 text-xs" title="Remove Member">✕</button>
         <div class="flex items-center space-x-2.5">
           <div class="w-9 h-9 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center font-bold">
@@ -649,8 +692,8 @@ function runWhatIfSimulation() {
   const simVerdictBadge = document.getElementById("simVerdictBadge");
   const simFeedbackPills = document.getElementById("simFeedbackPills");
 
-  if (simBaseIndoor) simBaseIndoor.textContent = `${baseIndoor} µg`;
-  if (simResultIndoor) simResultIndoor.textContent = `${simIndoor} µg`;
+  if (simBaseIndoor) simBaseIndoor.textContent = baseIndoor;
+  if (simResultIndoor) simResultIndoor.textContent = simIndoor;
   if (simReductionPct) simReductionPct.textContent = `${reductionPct}%`;
   if (simCigsSaved) simCigsSaved.textContent = cigsSaved;
 
@@ -706,7 +749,7 @@ function calculateRoutes() {
 
   container.innerHTML = `
     <!-- Route 1: Express Highway -->
-    <div class="bg-glass-card rounded-2xl p-4 border border-red-900/60 space-y-3 shadow-lg">
+    <div class="command-card rounded-2xl p-4 border border-red-900/60 space-y-3 shadow-lg">
       <div class="flex items-center justify-between pb-2 border-b border-red-900/40">
         <div class="flex items-center space-x-2">
           <i data-lucide="car" class="w-4 h-4 text-red-400"></i>
@@ -726,7 +769,7 @@ function calculateRoutes() {
     </div>
 
     <!-- Route 2: Green Canopy Sub-Arterial -->
-    <div class="bg-glass-card rounded-2xl p-4 border border-amber-900/60 space-y-3 shadow-lg">
+    <div class="command-card rounded-2xl p-4 border border-amber-900/60 space-y-3 shadow-lg">
       <div class="flex items-center justify-between pb-2 border-b border-amber-900/40">
         <div class="flex items-center space-x-2">
           <i data-lucide="trees" class="w-4 h-4 text-emerald-400"></i>
@@ -746,7 +789,7 @@ function calculateRoutes() {
     </div>
 
     <!-- Route 3: Underground Metro / Clean Rail (Recommended) -->
-    <div class="bg-glass-card rounded-2xl p-4 border border-emerald-500/50 space-y-3 shadow-xl relative ring-1 ring-emerald-500/30">
+    <div class="command-card rounded-2xl p-4 border border-emerald-500/50 space-y-3 shadow-xl relative ring-1 ring-emerald-500/30">
       <div class="flex items-center justify-between pb-2 border-b border-emerald-900/40">
         <div class="flex items-center space-x-2">
           <i data-lucide="train" class="w-4 h-4 text-emerald-400"></i>
@@ -875,7 +918,7 @@ function renderAdaptiveRoutineTimeline() {
   const aqi = state.currentAqi;
   grid.innerHTML = `
     <!-- Morning Phase -->
-    <div class="bg-glass-card rounded-2xl p-4 border border-red-900/50 space-y-3 shadow-lg">
+    <div class="command-card rounded-2xl p-4 border border-red-900/50 space-y-3 shadow-lg">
       <div class="flex items-center justify-between pb-2 border-b border-red-900/30">
         <div class="flex items-center space-x-2">
           <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
@@ -896,7 +939,7 @@ function renderAdaptiveRoutineTimeline() {
     </div>
 
     <!-- Midday Phase -->
-    <div class="bg-glass-card rounded-2xl p-4 border border-emerald-500/40 space-y-3 shadow-lg">
+    <div class="command-card rounded-2xl p-4 border border-emerald-500/40 space-y-3 shadow-lg">
       <div class="flex items-center justify-between pb-2 border-b border-emerald-900/30">
         <div class="flex items-center space-x-2">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
@@ -917,7 +960,7 @@ function renderAdaptiveRoutineTimeline() {
     </div>
 
     <!-- Evening / Night Phase -->
-    <div class="bg-glass-card rounded-2xl p-4 border border-slate-800 space-y-3 shadow-lg">
+    <div class="command-card rounded-2xl p-4 border border-slate-800 space-y-3 shadow-lg">
       <div class="flex items-center justify-between pb-2 border-b border-slate-800">
         <div class="flex items-center space-x-2">
           <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
