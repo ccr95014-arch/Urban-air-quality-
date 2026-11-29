@@ -4,6 +4,8 @@ Manages the canonical 10-feature task definitions and progress calculations.
 Decouples persistent project state and metadata from presentation routes.
 """
 
+from collections import Counter
+
 from ..models.schemas import TrackerStatusResponse, TrackerSubtask, TrackerTask
 
 CANONICAL_TASKS: list[TrackerTask] = [
@@ -178,10 +180,11 @@ CANONICAL_TASKS: list[TrackerTask] = [
 
 def get_tracker_status() -> TrackerStatusResponse:
     """Returns canonical tracker status computed across all planned deliverables."""
+    counts = Counter(t.status for t in CANONICAL_TASKS)
     total = len(CANONICAL_TASKS)
-    completed = sum(1 for t in CANONICAL_TASKS if t.status == "Completed")
-    in_progress = sum(1 for t in CANONICAL_TASKS if t.status == "In Progress")
-    not_started = sum(1 for t in CANONICAL_TASKS if t.status == "Not Started")
+    completed = counts.get("Completed", 0)
+    in_progress = counts.get("In Progress", 0)
+    not_started = counts.get("Not Started", 0)
     pct = round((completed / total) * 100) if total > 0 else 100
 
     return TrackerStatusResponse(

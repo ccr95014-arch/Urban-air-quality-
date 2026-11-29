@@ -1,10 +1,10 @@
 """
 Scientific Calculation Engine for PranaRakshak / Vayu-Rakshak (प्राणरक्षक / वायु-रक्षक).
-Implements:
-1. CADR (Clean Air Delivery Rate) and ACH (Air Changes per Hour) physics.
-2. Inhalation dosimetry: PM2.5 mass inhaled based on age, respiratory minute volume, and exertion.
-3. Cigarette equivalence based on the Berkeley Earth / Muller & Muller epidemiological formula.
-4. Carbon footprint avoidance from low-emission commute and clean winter heating choices.
+High-performance, single-responsibility, low-complexity modules for:
+1. CADR (Clean Air Delivery Rate) and ACH (Air Changes per Hour) fluid mechanics.
+2. Inhalation dosimetry: PM2.5 mass inhaled based on age, minute ventilation, and exertion.
+3. Cigarette equivalence based on the Berkeley Earth epidemiological formula.
+4. Carbon footprint avoidance from low-emission commute and clean heating choices.
 5. What-If Pollution Scenario Simulator.
 6. AI Safe Route Exposure Estimator.
 7. Indoor Air Quality Digital Twin Physics Simulator.
@@ -13,6 +13,7 @@ Implements:
 """
 
 import math
+from typing import Any
 
 from .schemas import (
     AgentStatus,
@@ -20,6 +21,7 @@ from .schemas import (
     CADRCalculationResponse,
     DigitalTwinRequest,
     DigitalTwinResponse,
+    FamilyMember,
     HealthImpactRequest,
     HealthImpactResponse,
     HindiVoiceRequest,
@@ -33,39 +35,76 @@ from .schemas import (
     WhatIfResponse,
 )
 
-FILTER_EFFICIENCIES = {"HEPA-H13": 0.9997, "HEPA-H11": 0.95, "MERV-13": 0.85, "MERV-11": 0.65, "FIBERGLASS_BASIC": 0.20}
+# ================= CONSTANTS & PHYSICAL COEFFICIENTS =================
 
-PRESSURE_REDUCTION_FACTORS = {1: 0.45, 2: 0.65, 4: 0.80, 5: 0.85}
+PM25_UG_PER_CIGARETTE: float = 396.0  # Berkeley Earth: 22 µg/m³ 24h = 1 cigarette (~396 µg daily inhaled dose)
+ALVEOLAR_DEPOSITION_FRACTION: float = 0.65  # Fraction of inhaled PM2.5 depositing deep in lung alveoli
+DEFAULT_MINUTE_VENTILATION_M3_HR: float = 0.75  # Standard adult resting respiratory minute volume
+
+FILTER_EFFICIENCIES: dict[str, float] = {
+    "HEPA-H13": 0.9997,
+    "HEPA-H11": 0.95,
+    "MERV-13": 0.85,
+    "MERV-11": 0.65,
+    "FIBERGLASS_BASIC": 0.20,
+}
+
+PRESSURE_REDUCTION_FACTORS: dict[int, float] = {
+    1: 0.45,
+    2: 0.65,
+    4: 0.80,
+    5: 0.85,
+}
+
+ACTION_WEIGHTS: dict[str, float] = {
+    "diy_purifier": 0.55,
+    "commercial_purifier": 0.65,
+    "inversion_timed_vent": 0.15,
+    "window_seal_hacks": 0.18,
+    "damp_mopping": 0.10,
+    "n95_commute": 0.70,
+    "carpool_transit": 0.20,
+    "zero_burn_heating": 0.25,
+}
+
+POOR_SEALING_FACTOR: float = 0.75
+MODERATE_SEALING_FACTOR: float = 0.60
+
+
+# ================= CADR & AERODYNAMIC UTILITIES =================
+
+
+def _evaluate_cadr_rating(ach: float) -> str:
+    """Classifies air changes per hour (ACH) into standardized clinical cleanliness tiers."""
+    if ach >= 6.0:
+        return "Excellent (Hospital/Cleanroom Grade)"
+    if ach >= 4.5:
+        return "Good (Optimal Severe Smog Protection)"
+    if ach >= 3.0:
+        return "Moderate (Acceptable for Mild Pollution)"
+    return "Insufficient (High Risk for Vulnerable Inhabitants)"
 
 
 def calculate_cadr(req: CADRCalculationRequest) -> CADRCalculationResponse:
-    volume = max(10.0, req.room_length_ft * req.room_width_ft * req.ceiling_height_ft)
-    area = max(1.0, req.room_length_ft * req.room_width_ft)
-    required_cadr = (req.target_ach * volume) / 60.0
+    """Calculates clean air delivery rate, room volume ACH, and DIY vs commercial costs."""
+    volume = max(10.0, max(0.1, req.room_length_ft) * max(0.1, req.room_width_ft) * max(0.1, req.ceiling_height_ft))
+    area = max(1.0, max(0.1, req.room_length_ft) * max(0.1, req.room_width_ft))
+    target_ach = max(0.0, req.target_ach)
+    required_cadr = (target_ach * volume) / 60.0
 
     filter_eff = FILTER_EFFICIENCIES.get(req.filter_type, 0.85)
     pressure_factor = PRESSURE_REDUCTION_FACTORS.get(req.num_filters, 0.75)
-    effective_cfm = req.fan_cfm * pressure_factor * 1.15
-    estimated_cadr = round(effective_cfm * filter_eff, 1)
+    fan_cfm = max(0.0, req.fan_cfm)
+    effective_cfm = fan_cfm * pressure_factor * 1.15
+    estimated_cadr = round(max(0.0, effective_cfm * filter_eff), 1)
 
-    ach_achieved = round((estimated_cadr * 60.0) / volume, 2)
-    is_sufficient = ach_achieved >= req.target_ach
-
-    if ach_achieved >= 6.0:
-        rating = "Excellent (Hospital/Cleanroom Grade)"
-    elif ach_achieved >= 4.5:
-        rating = "Good (Optimal Severe Smog Protection)"
-    elif ach_achieved >= 3.0:
-        rating = "Moderate (Acceptable for Mild Pollution)"
-    else:
-        rating = "Insufficient (High Risk for Vulnerable Inhabitants)"
-
-    diy_cost = 1800.0 + (req.num_filters * 650.0)
+    ach_achieved = round(max(0.0, (estimated_cadr * 60.0) / volume), 2)
+    diy_cost = 1800.0 + (max(0, req.num_filters) * 650.0)
     commercial_cost = max(14000.0, estimated_cadr * 60.0)
     filter_life_weeks = 8 if req.num_filters >= 4 else 4
 
     tips = [
-        "Add a 14-inch circular cardboard shroud to the front of the box fan: increases CADR by 15-20% by preventing air backflow at blade tips.",
+        "Add a 14-inch circular cardboard shroud to the front of the box fan to eliminate blade tip vortex backflow.",
         "Ensure the fan blows OUTWARD from the box, pulling air inward through the pleated filter walls.",
         "Seal all perimeter edges and seams tightly with duct tape to prevent dirty air bypass.",
         "Place the purifier 1 to 2 feet away from walls in the central living or sleeping zone for uniform circulation.",
@@ -77,8 +116,8 @@ def calculate_cadr(req: CADRCalculationRequest) -> CADRCalculationResponse:
         required_cadr=round(required_cadr, 1),
         estimated_cadr=estimated_cadr,
         ach_achieved=ach_achieved,
-        rating=rating,
-        is_sufficient=is_sufficient,
+        rating=_evaluate_cadr_rating(ach_achieved),
+        is_sufficient=ach_achieved >= req.target_ach,
         filter_life_weeks=filter_life_weeks,
         estimated_cost_inr=diy_cost,
         commercial_purifier_equiv_cost_inr=commercial_cost,
@@ -86,132 +125,160 @@ def calculate_cadr(req: CADRCalculationRequest) -> CADRCalculationResponse:
     )
 
 
+# ================= RESPIRATORY DOSIMETRY =================
+
+
 def calculate_respiratory_rate(age: int) -> float:
+    """Returns resting minute volume (m³/hr) as an epidemiological function of age."""
     if age <= 2:
         return 0.35
-    elif age <= 6:
+    if age <= 6:
         return 0.45
-    elif age <= 12:
+    if age <= 12:
         return 0.60
-    elif age <= 65:
+    if age <= 65:
         return 0.75
-    else:
-        return 0.65
+    return 0.65
 
 
 def aqi_to_pm25(aqi: int) -> float:
-    if aqi <= 50:
-        return aqi * (12.0 / 50.0)
-    elif aqi <= 100:
-        return 12.1 + (aqi - 51) * (23.3 / 49.0)
-    elif aqi <= 200:
-        return 35.5 + (aqi - 101) * (115.0 / 99.0)
-    elif aqi <= 300:
-        return 150.5 + (aqi - 201) * (100.0 / 99.0)
-    elif aqi <= 400:
-        return 250.5 + (aqi - 301) * (100.0 / 99.0)
+    """Converts regulatory Indian National AQI into ambient PM2.5 mass concentration (µg/m³)."""
+    clamped_aqi = max(0, aqi)
+    if clamped_aqi <= 50:
+        return clamped_aqi * (12.0 / 50.0)
+    if clamped_aqi <= 100:
+        return 12.1 + (clamped_aqi - 51) * (23.3 / 49.0)
+    if clamped_aqi <= 200:
+        return 35.5 + (clamped_aqi - 101) * (115.0 / 99.0)
+    if clamped_aqi <= 300:
+        return 150.5 + (clamped_aqi - 201) * (100.0 / 99.0)
+    if clamped_aqi <= 400:
+        return 250.5 + (clamped_aqi - 301) * (100.0 / 99.0)
+    return 350.5 + (clamped_aqi - 401) * (150.0 / 99.0)
+
+
+# ================= HEALTH IMPACT & DOSIMETRY HELPERS =================
+
+
+def _calculate_combined_mitigation(actions_taken: list[str]) -> float:
+    """Computes compounding indoor particulate reduction factor from active defensive measures."""
+    mitigation = 0.0
+    for act in actions_taken:
+        w = ACTION_WEIGHTS.get(act, 0.08)
+        mitigation = mitigation + w * (1.0 - mitigation)
+    return mitigation
+
+
+def _classify_vulnerability_tier(member: FamilyMember) -> str:
+    """Categorizes pulmonary clinical vulnerability based on medical history and age."""
+    if member.is_asthmatic or member.is_pregnant:
+        return "High Vulnerability"
+    if member.age <= 5 or member.age >= 68:
+        return "Severe Pediatric/Geriatric"
+    return "Standard"
+
+
+def _calculate_member_dosimetry(
+    member: FamilyMember,
+    pm25_conc: float,
+    baseline_indoor_factor: float,
+    mitigated_indoor_factor: float,
+    outdoor_mask_factor: float,
+) -> MemberImpact:
+    """Calculates inhaled, mitigated, and alveolar particulate mass for an individual household member."""
+    resp_rate = calculate_respiratory_rate(member.age)
+    outdoor_hrs = member.daily_outdoor_hours
+    indoor_hrs = max(0.0, 24.0 - outdoor_hrs)
+
+    baseline_dose = (outdoor_hrs * resp_rate * pm25_conc) + (
+        indoor_hrs * resp_rate * (pm25_conc * baseline_indoor_factor)
+    )
+    mitigated_dose = (outdoor_hrs * resp_rate * (pm25_conc * outdoor_mask_factor)) + (
+        indoor_hrs * resp_rate * (pm25_conc * mitigated_indoor_factor)
+    )
+
+    avoided_ug = max(0.0, baseline_dose - mitigated_dose)
+    cigs_saved = round(avoided_ug / PM25_UG_PER_CIGARETTE, 1)
+    alveolar_deposit = round(avoided_ug * ALVEOLAR_DEPOSITION_FRACTION, 1)
+
+    return MemberImpact(
+        member_name=member.name,
+        age=member.age,
+        vulnerability_tier=_classify_vulnerability_tier(member),
+        baseline_inhaled_ug=round(baseline_dose, 1),
+        mitigated_inhaled_ug=round(mitigated_dose, 1),
+        avoided_inhaled_ug=round(avoided_ug, 1),
+        cigarettes_equivalent_avoided=cigs_saved,
+        deep_alveolar_deposit_avoided_ug=alveolar_deposit,
+    )
+
+
+def _calculate_carbon_avoidance(actions_taken: list[str]) -> float:
+    """Estimates daily avoided greenhouse gas (CO2) emissions in kilograms."""
+    co2_kg = 0.0
+    if "carpool_transit" in actions_taken:
+        co2_kg += 3.2
+    if "zero_burn_heating" in actions_taken:
+        co2_kg += 2.8
+    if "inversion_timed_vent" in actions_taken:
+        co2_kg += 0.4
+    return round(co2_kg, 1)
+
+
+def _evaluate_hazard_levels(aqi: int, exposure_pct: float) -> tuple[str, str]:
+    """Determines comparative pulmonary hazard tiers before and after mitigations."""
+    if aqi > 380:
+        before = "Hazardous / Emergency Infiltration"
+        after = "Moderate Shielded / Acceptable IAQ" if exposure_pct > 50 else "Poor Shielding"
+    elif aqi > 250:
+        before = "Severe Chronic Stress"
+        after = "Cleaned Breathing Zone" if exposure_pct > 40 else "Sub-optimal Protection"
     else:
-        return 350.5 + (aqi - 401) * (150.0 / 99.0)
+        before = "Unhealthy Atmospheric Burden"
+        after = "Safe Household Microclimate"
+    return before, after
 
 
 def compute_health_impact(req: HealthImpactRequest) -> HealthImpactResponse:
+    """Calculates household respiratory particulate dosimetry, cigarettes saved, and CO2 reduction."""
     profile = req.profile
     aqi = profile.aqi_override if profile.aqi_override else req.current_aqi
     pm25_conc = aqi_to_pm25(aqi)
 
-    action_weights = {
-        "diy_purifier": 0.55,
-        "commercial_purifier": 0.65,
-        "inversion_timed_vent": 0.15,
-        "window_seal_hacks": 0.18,
-        "damp_mopping": 0.10,
-        "n95_commute": 0.70,
-        "carpool_transit": 0.20,
-        "zero_burn_heating": 0.25,
-    }
+    combined_mitigation = _calculate_combined_mitigation(req.actions_taken)
+    baseline_indoor_factor = (
+        POOR_SEALING_FACTOR if profile.window_sealing == "Poor (Visible Gaps)" else MODERATE_SEALING_FACTOR
+    )
+    mitigated_indoor_factor = baseline_indoor_factor * (1.0 - combined_mitigation)
+    outdoor_mask_factor = 0.30 if "n95_commute" in req.actions_taken else 1.0
 
-    combined_indoor_mitigation = 0.0
-    for act in req.actions_taken:
-        w = action_weights.get(act, 0.08)
-        combined_indoor_mitigation = combined_indoor_mitigation + w * (1.0 - combined_indoor_mitigation)
-
-    baseline_indoor_factor = 0.75 if profile.window_sealing == "Poor (Visible Gaps)" else 0.60
-    mitigated_indoor_factor = baseline_indoor_factor * (1.0 - combined_indoor_mitigation)
-
-    members_breakdown: list[MemberImpact] = []
-    total_avoided_ug = 0.0
-
-    for member in profile.members:
-        resp_rate = calculate_respiratory_rate(member.age)
-        outdoor_hrs = member.daily_outdoor_hours
-        indoor_hrs = max(0.0, 24.0 - outdoor_hrs)
-
-        tier = "Standard"
-        if member.is_asthmatic or member.is_pregnant:
-            tier = "High Vulnerability"
-        elif member.age <= 5 or member.age >= 68:
-            tier = "Severe Pediatric/Geriatric"
-
-        baseline_outdoor_dose = outdoor_hrs * resp_rate * pm25_conc
-        baseline_indoor_dose = indoor_hrs * resp_rate * (pm25_conc * baseline_indoor_factor)
-        baseline_dose = baseline_outdoor_dose + baseline_indoor_dose
-
-        outdoor_mask_factor = 0.30 if "n95_commute" in req.actions_taken else 1.0
-        mitigated_outdoor_dose = outdoor_hrs * resp_rate * (pm25_conc * outdoor_mask_factor)
-        mitigated_indoor_dose = indoor_hrs * resp_rate * (pm25_conc * mitigated_indoor_factor)
-        mitigated_dose = mitigated_outdoor_dose + mitigated_indoor_dose
-
-        avoided_ug = max(0.0, baseline_dose - mitigated_dose)
-        total_avoided_ug += avoided_ug
-
-        cigs_saved = round(avoided_ug / 396.0, 1)
-        alveolar_deposit = round(avoided_ug * 0.65, 1)
-
-        members_breakdown.append(
-            MemberImpact(
-                member_name=member.name,
-                age=member.age,
-                vulnerability_tier=tier,
-                baseline_inhaled_ug=round(baseline_dose, 1),
-                mitigated_inhaled_ug=round(mitigated_dose, 1),
-                avoided_inhaled_ug=round(avoided_ug, 1),
-                cigarettes_equivalent_avoided=cigs_saved,
-                deep_alveolar_deposit_avoided_ug=alveolar_deposit,
-            )
+    members_breakdown = [
+        _calculate_member_dosimetry(
+            member=m,
+            pm25_conc=pm25_conc,
+            baseline_indoor_factor=baseline_indoor_factor,
+            mitigated_indoor_factor=mitigated_indoor_factor,
+            outdoor_mask_factor=outdoor_mask_factor,
         )
+        for m in profile.members
+    ]
 
+    total_avoided_ug = sum(m.avoided_inhaled_ug for m in members_breakdown)
     total_cigs_saved = round(sum(m.cigarettes_equivalent_avoided for m in members_breakdown), 1)
-
-    co2_kg = 0.0
-    if "carpool_transit" in req.actions_taken:
-        co2_kg += 3.2
-    if "zero_burn_heating" in req.actions_taken:
-        co2_kg += 2.8
-    if "inversion_timed_vent" in req.actions_taken:
-        co2_kg += 0.4
-
-    exposure_pct = round(min(88.0, combined_indoor_mitigation * 100), 1)
-
-    if aqi > 380:
-        hazard_before = "Hazardous / Emergency Infiltration"
-        hazard_after = "Moderate Shielded / Acceptable IAQ" if exposure_pct > 50 else "Poor Shielding"
-    elif aqi > 250:
-        hazard_before = "Severe Chronic Stress"
-        hazard_after = "Cleaned Breathing Zone" if exposure_pct > 40 else "Sub-optimal Protection"
-    else:
-        hazard_before = "Unhealthy Atmospheric Burden"
-        hazard_after = "Safe Household Microclimate"
+    co2_kg = _calculate_carbon_avoidance(req.actions_taken)
+    exposure_pct = round(min(88.0, combined_mitigation * 100), 1)
+    hazard_before, hazard_after = _evaluate_hazard_levels(aqi, exposure_pct)
 
     takeaway = (
         f"Your household prevented an estimated {round(total_avoided_ug, 0):,.0f} µg of PM2.5 from entering family lungs today, "
         f"equivalent to saving your family from smoking {total_cigs_saved} toxic cigarettes. "
-        f"Your sustainable commute and heating choices also avoided {round(co2_kg, 1)} kg of CO2 emissions!"
+        f"Your sustainable commute and heating choices also avoided {co2_kg} kg of CO2 emissions!"
     )
 
     return HealthImpactResponse(
         household_avoided_pm25_ug=round(total_avoided_ug, 1),
         cigarettes_equivalent_saved_total=total_cigs_saved,
-        co2_kg_avoided_daily=round(co2_kg, 1),
+        co2_kg_avoided_daily=co2_kg,
         exposure_reduction_pct=exposure_pct,
         lung_hazard_index_before=hazard_before,
         lung_hazard_index_after=hazard_after,
@@ -220,49 +287,20 @@ def compute_health_impact(req: HealthImpactRequest) -> HealthImpactResponse:
     )
 
 
-# ================= ADVANCED NEW CALCULATION ENGINES =================
+# ================= WHAT-IF SCENARIO SIMULATOR HELPERS =================
 
 
-def simulate_what_if(req: WhatIfRequest) -> WhatIfResponse:
-    """
-    Interactive Scenario Analysis: Computes what happens when variables change.
-    """
-    outdoor_pm25 = aqi_to_pm25(req.outdoor_aqi)
-    if req.active_burning_nearby:
-        outdoor_pm25 += 95.0
+def _calculate_scenario_sealing_factor(sealing: str) -> float:
+    """Determines building envelope infiltration multiplier."""
+    if "Tight" in sealing:
+        return 0.35
+    if "Moderate" in sealing:
+        return 0.55
+    return 0.78
 
-    # Baseline: Poor sealing, open gas frying, unmitigated
-    base_indoor = max(1.0, outdoor_pm25 * 0.72 + 85.0)  # +85 ug/m3 from open frying
-    base_daily_inhaled = 24.0 * 0.75 * base_indoor
 
-    # Simulated:
-    seal_factor = 0.35 if "Tight" in req.window_sealing else (0.55 if "Moderate" in req.window_sealing else 0.78)
-    sim_indoor = max(0.0, outdoor_pm25 * seal_factor)
-
-    # Cooking effect
-    if "Induction" in req.cooking_style:
-        sim_indoor += 10.0
-    else:
-        sim_indoor += 75.0
-
-    # Purifier effect
-    if req.has_diy_purifier:
-        sim_indoor = sim_indoor * 0.28  # 72% reduction
-
-    # Outdoor commute adjustment
-    commute_factor = 1.0
-    if req.delay_commute_hours >= 1.5:
-        commute_factor *= 0.65  # Inversion lifted
-    if req.use_n95:
-        commute_factor *= 0.28  # N95 72% effective fit
-
-    # Mitigated total dose
-    sim_daily_inhaled = (21.0 * 0.75 * sim_indoor) + (3.0 * 0.75 * outdoor_pm25 * commute_factor)
-    avoided_ug = max(0.0, base_daily_inhaled - sim_daily_inhaled)
-    cigs_saved = round(avoided_ug / 396.0, 1)
-
-    pct_cut = round(max(0.0, (1.0 - (sim_indoor / base_indoor)) * 100), 1)
-
+def _generate_what_if_feedback(req: WhatIfRequest) -> list[str]:
+    """Generates targeted action feedback bullets for What-If scenario results."""
     feedback = []
     if req.has_diy_purifier:
         feedback.append("Corsi-Rosenthal Box active: Clears ~72% of infiltrating fine soot.")
@@ -272,6 +310,35 @@ def simulate_what_if(req: WhatIfRequest) -> WhatIfResponse:
         feedback.append("Shifting commute past 10:30 AM avoids morning boundary-layer inversion peak.")
     if "Induction" in req.cooking_style:
         feedback.append("Induction cooking eliminates internal NO2 and oil-droplet PM2.5 spikes.")
+    return feedback
+
+
+def simulate_what_if(req: WhatIfRequest) -> WhatIfResponse:
+    """Simulates particulate mass avoidance and risk reduction under parameterized lifestyle interventions."""
+    outdoor_pm25 = aqi_to_pm25(req.outdoor_aqi) + (95.0 if req.active_burning_nearby else 0.0)
+
+    base_indoor = max(1.0, outdoor_pm25 * 0.72 + 85.0)
+    base_daily_inhaled = 24.0 * DEFAULT_MINUTE_VENTILATION_M3_HR * base_indoor
+
+    sim_indoor = max(0.0, outdoor_pm25 * _calculate_scenario_sealing_factor(req.window_sealing))
+    sim_indoor += 10.0 if "Induction" in req.cooking_style else 75.0
+    if req.has_diy_purifier:
+        sim_indoor *= 0.28
+
+    commute_factor = 1.0
+    if req.delay_commute_hours >= 1.5:
+        commute_factor *= 0.65
+    if req.use_n95:
+        commute_factor *= 0.28
+
+    sim_daily_inhaled = (21.0 * DEFAULT_MINUTE_VENTILATION_M3_HR * sim_indoor) + (
+        3.0 * DEFAULT_MINUTE_VENTILATION_M3_HR * outdoor_pm25 * commute_factor
+    )
+    avoided_ug = max(0.0, base_daily_inhaled - sim_daily_inhaled)
+    cigs_saved = round(avoided_ug / PM25_UG_PER_CIGARETTE, 1)
+    pct_cut = round(max(0.0, (1.0 - (sim_indoor / base_indoor)) * 100), 1)
+
+    hazard_after = "WHO Safe / Good" if sim_indoor < 25 else ("Moderate Shield" if sim_indoor < 75 else "Unhealthy")
 
     return WhatIfResponse(
         baseline_indoor_pm25=round(base_indoor, 1),
@@ -280,31 +347,27 @@ def simulate_what_if(req: WhatIfRequest) -> WhatIfResponse:
         daily_inhaled_ug_avoided=round(avoided_ug, 1),
         cigarettes_saved_daily=cigs_saved,
         hazard_level_before="Critical Exposure" if base_indoor > 200 else "High Risk",
-        hazard_level_after="WHO Safe / Good"
-        if sim_indoor < 25
-        else ("Moderate Shield" if sim_indoor < 75 else "Unhealthy"),
-        action_feedback=feedback,
+        hazard_level_after=hazard_after,
+        action_feedback=_generate_what_if_feedback(req),
     )
 
 
+# ================= SAFE ROUTES NAVIGATOR =================
+
+
 def calculate_safe_routes(origin: str, dest: str, aqi: int) -> RouteNavigationResponse:
-    """
-    Computes exposure comparisons across three commuting transit routes.
-    """
+    """Computes comparative particulate inhalation dosage across Highway, Canopy, and Metro routes."""
     base_pm25 = aqi_to_pm25(aqi)
 
-    # Route 1: Heavy Highway / Arterial
     r1_pm25 = round(base_pm25 * 1.35, 1)
     r1_time = 44
-    r1_inhaled = round((r1_time / 60.0) * 0.90 * r1_pm25, 1)  # higher minute vent in traffic stress
+    r1_inhaled = round((r1_time / 60.0) * 0.90 * r1_pm25, 1)
 
-    # Route 2: Tree-Covered Sub-Arterial
-    r2_pm25 = round(base_pm25 * 0.78, 1)  # green canopy particle deposition
+    r2_pm25 = round(base_pm25 * 0.78, 1)
     r2_time = 52
     r2_inhaled = round((r2_time / 60.0) * 0.75 * r2_pm25, 1)
 
-    # Route 3: Underground Metro / Clean Rail
-    r3_pm25 = round(base_pm25 * 0.28, 1)  # filtered HVAC cabins
+    r3_pm25 = round(base_pm25 * 0.28, 1)
     r3_time = 38
     r3_inhaled = round((r3_time / 60.0) * 0.70 * r3_pm25, 1)
 
@@ -354,8 +417,8 @@ def calculate_safe_routes(origin: str, dest: str, aqi: int) -> RouteNavigationRe
     )
 
     return RouteNavigationResponse(
-        origin=origin,
-        destination=dest,
+        origin=origin or "Dwarka Sector 12",
+        destination=dest or "Connaught Place",
         outdoor_ambient_aqi=aqi,
         routes=routes,
         recommended_route_id="route_metro",
@@ -364,29 +427,28 @@ def calculate_safe_routes(origin: str, dest: str, aqi: int) -> RouteNavigationRe
     )
 
 
-def simulate_digital_twin(req: DigitalTwinRequest) -> DigitalTwinResponse:
-    """
-    Simulates dynamic room particulate clearance over 60 minutes.
-    """
-    volume = max(10.0, req.room_length_ft * req.room_width_ft * req.ceiling_height_ft)
-    outdoor_pm25 = max(5.0, aqi_to_pm25(req.outdoor_aqi))
+# ================= DIGITAL TWIN AERODYNAMIC CLEARANCE =================
 
-    # Infiltration ACH based on sealing
-    infil_ach = 0.4 if "Tight" in req.sealing_quality else (0.9 if "Moderate" in req.sealing_quality else 1.8)
-    initial_pm25 = round(max(5.0, outdoor_pm25 * (0.55 if infil_ach < 1.0 else 0.75)), 1)
 
-    cadr = req.purifier_cadr if req.purifier_running else 0.0
-    purifier_ach = (cadr * 60.0) / volume if volume > 0 else 0.0
-    total_effective_ach = infil_ach + purifier_ach
+def _calculate_infiltration_ach(sealing: str) -> float:
+    """Returns baseline infiltration rate (air changes per hour) based on weatherproofing."""
+    if "Tight" in sealing:
+        return 0.4
+    if "Moderate" in sealing:
+        return 0.9
+    return 1.8
 
-    steady_state = (infil_ach * outdoor_pm25) / total_effective_ach if total_effective_ach > 0 else initial_pm25
 
+def _compute_trajectory(
+    steady_state: float, initial_pm25: float, total_effective_ach: float, purifier_ach: float
+) -> tuple[list[TrajectoryPoint], int]:
+    """Generates 60-minute time-step exponential clearance curve and calculates time-to-clean."""
     trajectory = []
     minutes_to_clean = 0
     cleaned_flag = False
 
     for m in range(0, 65, 5):
-        # Exponential decay model: C(t) = C_ss + (C_0 - C_ss) * exp(-ACH * t/60)
+        # Exponential clearance model: C(t) = C_ss + (C_0 - C_ss) * exp(-ACH * t/60)
         c_t = steady_state + (initial_pm25 - steady_state) * math.exp(-total_effective_ach * (m / 60.0))
         c_t = round(max(10.0, c_t), 1)
         clean_pct = round(max(0.0, min(100.0, (1.0 - (c_t / initial_pm25)) * 100)), 1)
@@ -398,6 +460,24 @@ def simulate_digital_twin(req: DigitalTwinRequest) -> DigitalTwinResponse:
 
     if not cleaned_flag:
         minutes_to_clean = 45 if purifier_ach >= 4.0 else 90
+
+    return trajectory, minutes_to_clean
+
+
+def simulate_digital_twin(req: DigitalTwinRequest) -> DigitalTwinResponse:
+    """Models 60-minute spatial air quality differential clearance curves inside rooms."""
+    volume = max(10.0, req.room_length_ft * req.room_width_ft * req.ceiling_height_ft)
+    outdoor_pm25 = max(5.0, aqi_to_pm25(req.outdoor_aqi))
+
+    infil_ach = _calculate_infiltration_ach(req.sealing_quality)
+    initial_pm25 = round(max(5.0, outdoor_pm25 * (0.55 if infil_ach < 1.0 else 0.75)), 1)
+
+    cadr = req.purifier_cadr if req.purifier_running else 0.0
+    purifier_ach = (cadr * 60.0) / volume if volume > 0 else 0.0
+    total_effective_ach = infil_ach + purifier_ach
+
+    steady_state = (infil_ach * outdoor_pm25) / total_effective_ach if total_effective_ach > 0 else initial_pm25
+    trajectory, minutes_to_clean = _compute_trajectory(steady_state, initial_pm25, total_effective_ach, purifier_ach)
 
     verdict = (
         f"At {round(purifier_ach, 1)} ACH filtration rate, your room drops from {initial_pm25} µg/m³ "
@@ -416,10 +496,11 @@ def simulate_digital_twin(req: DigitalTwinRequest) -> DigitalTwinResponse:
     )
 
 
+# ================= MULTI-AGENT STATUS ENGINE =================
+
+
 def get_multi_agent_status(aqi: int, city: str) -> MultiAgentCommandResponse:
-    """
-    Returns the real-time Multi-Agent AI Command Centre state (Orchestrator + 6 Specialized Agents).
-    """
+    """Returns consensus status for the Master Orchestrator and 6 Specialized Agents."""
     threat = "CRITICAL / HAZARDOUS" if aqi > 400 else ("SEVERE EMERGENCY" if aqi > 300 else "ELEVATED RISK")
     pm25 = round(aqi_to_pm25(aqi), 1)
 
@@ -519,63 +600,83 @@ def get_multi_agent_status(aqi: int, city: str) -> MultiAgentCommandResponse:
     )
 
 
-def process_hindi_voice_query(req: HindiVoiceRequest) -> HindiVoiceResponse:
-    """
-    Processes voice or text queries in Hindi, delivering empathetic, hands-free guidance.
-    """
-    q = req.query_text.lower()
-    aqi = req.current_aqi
+# ================= HINDI VOICE ASSISTANT (DISPATCH TABLE) =================
 
-    if any(k in q for k in ["बच्च", "शिशु", "बालक", "खेल", "bachhe", "bacha", "baby", "kid", "child", "khel"]):
-        hindi = (
-            f"नमस्ते! आपके शहर में वर्तमान वायु गुणवत्ता सूचकांक (AQI) {aqi} है, जो कि अत्यंत गंभीर श्रेणी में है। "
-            f"छोटे बच्चों के फेफड़े वयस्कों की तुलना में प्रति किलोग्राम शरीर भार पर दो से तीन गुना अधिक हवा सांस में लेते हैं। "
-            f"सुबह 6:00 से 10:30 बजे तक बच्चों को बाहर बिल्कुल न जाने दें क्योंकि ठंड की वजह से प्रदूषण जमीन के पास फंसा रहता है। "
-            f"यदि स्कूल जाना अनिवार्य हो तो नाक पर अच्छी तरह सील होने वाला N95 मास्क अवश्य पहनाएं।"
-        )
-        eng = "Pediatric guidance: Keep children strictly indoors during morning inversion (6:00-10:30 AM). Use well-fitted N95 masks."
-        actions = [
+HINDI_TOPIC_HANDLERS: list[dict[str, Any]] = [
+    {
+        "keywords": ["बच्च", "शिशु", "बालक", "खेल", "bachhe", "bacha", "baby", "kid", "child", "khel"],
+        "hindi": (
+            "नमस्ते! आपके शहर में वर्तमान वायु गुणवत्ता सूचकांक (AQI) {aqi} है, जो कि अत्यंत गंभीर श्रेणी में है। "
+            "छोटे बच्चों के फेफड़े वयस्कों की तुलना में प्रति किलोग्राम शरीर भार पर दो से तीन गुना अधिक हवा सांस में लेते हैं। "
+            "सुबह 6:00 से 10:30 बजे तक बच्चों को बाहर बिल्कुल न जाने दें क्योंकि ठंड की वजह से प्रदूषण जमीन के पास फंसा रहता है। "
+            "यदि स्कूल जाना अनिवार्य हो तो नाक पर अच्छी तरह सील होने वाला N95 मास्क अवश्य पहनाएं।"
+        ),
+        "eng": "Pediatric guidance: Keep children strictly indoors during morning inversion (6:00-10:30 AM). Use well-fitted N95 masks.",
+        "actions": [
             "सुबह 10:30 बजे तक बच्चों का बाहर खेलना पूरी तरह बंद रखें",
             "स्कूल जाते समय प्रमाणित N95 मास्क पहनाएं",
             "शाम को गुनगुने पानी और सेलाइन स्प्रे से नाक साफ करें",
-        ]
-    elif any(k in q for k in ["प्यूरीफायर", "फिल्टर", "सस्ता", "purifier", "filter", "sasta", "diy", "box fan"]):
-        hindi = (
+        ],
+    },
+    {
+        "keywords": ["प्यूरीफायर", "फिल्टर", "सस्ता", "purifier", "filter", "sasta", "diy", "box fan"],
+        "hindi": (
             "आप मात्र 3,500 से 4,000 रुपये में 20 इंच के बॉक्स फैन और चार MERV-13 फिल्टरों से कोर्सी-रोज़ेंथल बॉक्स एयर प्यूरीफायर बना सकते हैं। "
             "यह 25,000 रुपये के व्यावसायिक प्यूरीफायर जितना ही 400 CFM से अधिक साफ हवा देता है। "
             "फैन के आगे 14 इंच का गोल कार्डबोर्ड श्राउड लगाने से हवा की गति 20 प्रतिशत बढ़ जाती है।"
-        )
-        eng = "DIY Purifier: Corsi-Rosenthal Box delivers 400+ CADR for ~₹3,750 using 4 MERV-13 filters and a 20-inch box fan."
-        actions = [
+        ),
+        "eng": "DIY Purifier: Corsi-Rosenthal Box delivers 400+ CADR for ~₹3,750 using 4 MERV-13 filters and a 20-inch box fan.",
+        "actions": [
             "20 इंच का बॉक्स फैन और 4 MERV-13 फिल्टर जोड़ें",
             "फैन के मुख पर 14 इंच का कार्डबोर्ड श्राउड लगाएं",
             "कमरे के बीच में फर्श से 2 फीट ऊपर चलाएं",
-        ]
-    elif any(k in q for k in ["खिड़की", "हवा", "समय", "वेंटिलेशन", "khidki", "window", "hawa", "ventilate", "time"]):
-        hindi = (
-            f"वर्तमान AQI {aqi} पर सुबह खिड़कियां खोलना बेहद नुकसानदेह है। "
-            f"आज घर की हवा बदलने का सबसे सुरक्षित समय दोपहर 12:30 से 3:30 बजे के बीच है। "
-            f"दोपहर में धूप निकलने से प्रदूषण की परत ऊपर उठ जाती है, इसलिए केवल 15 मिनट के लिए आमने-सामने की खिड़कियां खोलें और तुरंत बंद कर दें।"
-        )
-        eng = "Ventilation Timing: Safest window is 12:30 PM to 3:30 PM for a rapid 15-minute cross-ventilation flush."
-        actions = [
+        ],
+    },
+    {
+        "keywords": ["खिड़की", "हवा", "समय", "वेंटिलेशन", "khidki", "window", "hawa", "ventilate", "time"],
+        "hindi": (
+            "वर्तमान AQI {aqi} पर सुबह खिड़कियां खोलना बेहद नुकसानदेह है। "
+            "आज घर की हवा बदलने का सबसे सुरक्षित समय दोपहर 12:30 से 3:30 बजे के बीच है। "
+            "दोपहर में धूप निकलने से प्रदूषण की परत ऊपर उठ जाती है, इसलिए केवल 15 मिनट के लिए आमने-सामने की खिड़कियां खोलें और तुरंत बंद कर दें।"
+        ),
+        "eng": "Ventilation Timing: Safest window is 12:30 PM to 3:30 PM for a rapid 15-minute cross-ventilation flush.",
+        "actions": [
             "दोपहर 1:30 बजे केवल 15 मिनट के लिए क्रॉस-वेंटिलेशन करें",
             "खिड़कियां बंद करने के तुरंत बाद प्यूरीफायर को हाई स्पीड पर चलाएं",
             "सुबह और शाम खिड़कियां पूरी तरह सील रखें",
-        ]
-    else:
-        hindi = (
-            f"वायु-रक्षक में आपका स्वागत है। वर्तमान AQI {aqi} है। "
-            f"अपने परिवार को जहरीले धुएं से बचाने के लिए: घर में झाड़ू की जगह गीला पोंछा लगाएं, "
-            f"अगरबत्ती या मच्छर भगाने वाली कॉइल न जलाएं, और बाहर निकलते समय N95 मास्क का उपयोग करें।"
-        )
-        eng = f"General Advisory at AQI {aqi}: Damp-mop floors, eliminate incense and mosquito coils indoors, and wear N95 respirators outdoors."
-        actions = [
+        ],
+    },
+]
+
+
+def process_hindi_voice_query(req: HindiVoiceRequest) -> HindiVoiceResponse:
+    """Processes natural Hindi queries using high-performance table-driven topic resolution."""
+    query = req.query_text.lower()
+    aqi = req.current_aqi
+
+    for topic in HINDI_TOPIC_HANDLERS:
+        if any(k in query for k in topic["keywords"]):
+            hindi_formatted = topic["hindi"].format(aqi=aqi)
+            return HindiVoiceResponse(
+                hindi_reply=hindi_formatted,
+                english_translation=topic["eng"],
+                suggested_actions_hindi=topic["actions"],
+                tts_text_hindi=hindi_formatted,
+            )
+
+    # General fallback advisory
+    general_hindi = (
+        f"वायु-रक्षक में आपका स्वागत है। वर्तमान AQI {aqi} है। "
+        "अपने परिवार को जहरीले धुएं से बचाने के लिए: घर में झाड़ू की जगह गीला पोंछा लगाएं, "
+        "अगरबत्ती या मच्छर भगाने वाली कॉइल न जलाएं, और बाहर निकलते समय N95 मास्क का उपयोग करें।"
+    )
+    return HindiVoiceResponse(
+        hindi_reply=general_hindi,
+        english_translation=f"General Advisory at AQI {aqi}: Damp-mop floors, eliminate indoor burning, wear N95.",
+        suggested_actions_hindi=[
             "घर में सूखे झाड़ू के बजाय गीला माइक्रोफाइबर पोंछा लगाएं",
             "कमरे के दरवाजों के नीचे गीला तौलिया लगाकर ड्राफ्ट रोकें",
             "मेट्रो या साझा सवारी का उपयोग करें",
-        ]
-
-    return HindiVoiceResponse(
-        hindi_reply=hindi, english_translation=eng, suggested_actions_hindi=actions, tts_text_hindi=hindi
+        ],
+        tts_text_hindi=general_hindi,
     )

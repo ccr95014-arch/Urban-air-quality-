@@ -145,28 +145,35 @@ CITY_AQI_PRESETS: dict[str, dict[str, Any]] = {
 }
 
 
+# Constants for AQI projection bounds and thresholds
+MIN_PROJECTED_AQI = 25
+MAX_PROJECTED_AQI = 850
+AQI_SEVERE_PLUS_THRESHOLD = 400
+AQI_SEVERE_THRESHOLD = 300
+AQI_VERY_POOR_THRESHOLD = 200
+AQI_MODERATE_THRESHOLD = 100
+
+
+def _classify_forecast_severity(projected: int) -> tuple[str, str]:
+    """Returns (status_label, hex_color) corresponding to projected AQI level."""
+    if projected > AQI_SEVERE_PLUS_THRESHOLD:
+        return "Severe+", "#7f1d1d"
+    if projected > AQI_SEVERE_THRESHOLD:
+        return "Severe", "#ef4444"
+    if projected > AQI_VERY_POOR_THRESHOLD:
+        return "Very Poor", "#f97316"
+    if projected > AQI_MODERATE_THRESHOLD:
+        return "Moderate / Poor", "#eab308"
+    return "Good", "#10b981"
+
+
 def get_hourly_forecast(base_aqi: int) -> list[dict[str, Any]]:
     """Calculates 24-hour diurnal AQI curve based on winter thermal inversion mechanics."""
     forecast = []
     for point in DIURNAL_HOURLY_INVERSION_CURVE:
-        projected = int(base_aqi * point["factor"])
-        # Clamp to realistic physical range
-        projected = max(25, min(850, projected))
-
-        status = "Good"
-        color = "#10b981"  # green
-        if projected > 400:
-            status = "Severe+"
-            color = "#7f1d1d"  # dark red
-        elif projected > 300:
-            status = "Severe"
-            color = "#ef4444"  # red
-        elif projected > 200:
-            status = "Very Poor"
-            color = "#f97316"  # orange
-        elif projected > 100:
-            status = "Moderate / Poor"
-            color = "#eab308"  # yellow
+        raw_projected = int(base_aqi * point["factor"])
+        projected = max(MIN_PROJECTED_AQI, min(MAX_PROJECTED_AQI, raw_projected))
+        status, color = _classify_forecast_severity(projected)
 
         forecast.append(
             {

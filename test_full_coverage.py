@@ -451,3 +451,95 @@ def test_main_api_error_branches():
     with patch("app.main.process_hindi_voice_query", side_effect=Exception("Test Voice error")):
         resp = client.post("/api/hindi-voice-assist", json={"query_text": "namaste", "current_aqi": 300})
         assert resp.status_code == 400
+
+
+def test_extreme_boundary_and_edge_cases():
+    """Validates robust handling of zero, negative, empty, and malformed inputs."""
+    from app.ai.gemini_client import _decode_image_payload, _filter_actionable_fixes, _filter_critical_vulnerabilities
+    from app.models.scientific_math import (
+        calculate_cadr,
+        calculate_safe_routes,
+        compute_health_impact,
+        process_hindi_voice_query,
+        simulate_digital_twin,
+        simulate_what_if,
+    )
+
+    # 1. Zero/negative CADR dimensions
+    cadr_edge = calculate_cadr(
+        CADRCalculationRequest(
+            room_length_ft=0.0,
+            room_width_ft=-5.0,
+            ceiling_height_ft=0.0,
+            fan_cfm=-100.0,
+            num_filters=0,
+            target_ach=0.0,
+        )
+    )
+    assert cadr_edge.room_volume_cuft >= 10.0
+    assert cadr_edge.estimated_cadr >= 0.0
+
+    # 2. Negative AQI & empty members list in health impact
+    health_edge = compute_health_impact(
+        HealthImpactRequest(
+            profile=HouseholdProfile(city="TestCity", members=[]),
+            current_aqi=-150,
+            actions_taken=["unknown_action_xyz"],
+        )
+    )
+    assert health_edge.household_avoided_pm25_ug >= 0.0
+    assert len(health_edge.members_breakdown) == 0
+
+    # 3. Negative outdoor AQI in What-If simulator
+    whatif_edge = simulate_what_if(
+        WhatIfRequest(
+            outdoor_aqi=-50,
+            window_sealing="Tight (Weatherstripped)",
+            has_diy_purifier=False,
+            use_n95=False,
+            delay_commute_hours=0.0,
+            cooking_style="Gas",
+        )
+    )
+    assert whatif_edge.simulated_indoor_pm25 >= 0.0
+    assert whatif_edge.daily_inhaled_ug_avoided >= 0.0
+
+    # 4. Safe routes with empty strings and negative AQI
+    routes_edge = calculate_safe_routes(origin="", dest="", aqi=-100)
+    assert routes_edge.origin == "Dwarka Sector 12"
+    assert routes_edge.destination == "Connaught Place"
+    assert len(routes_edge.routes) == 3
+
+    # 5. Digital Twin with zero volume and negative AQI
+    twin_edge = simulate_digital_twin(
+        DigitalTwinRequest(
+            room_length_ft=0.0,
+            room_width_ft=0.0,
+            ceiling_height_ft=0.0,
+            outdoor_aqi=-200,
+            purifier_cadr=-50.0,
+            purifier_running=False,
+        )
+    )
+    assert twin_edge.room_volume_cuft >= 10.0
+    assert len(twin_edge.trajectory) > 0
+
+    # 6. Hindi voice assistant with empty / whitespace strings
+    voice_edge1 = process_hindi_voice_query(HindiVoiceRequest(query_text="", current_aqi=300))
+    assert len(voice_edge1.hindi_reply) > 0
+    voice_edge2 = process_hindi_voice_query(HindiVoiceRequest(query_text="   \t\n  ", current_aqi=300))
+    assert len(voice_edge2.hindi_reply) > 0
+
+    # 7. Hourly forecast with extreme high & negative AQIs
+    fc_neg = get_hourly_forecast(-500)
+    assert all(pt["aqi"] >= 25 for pt in fc_neg)
+    fc_extreme = get_hourly_forecast(2500)
+    assert all(pt["aqi"] <= 850 for pt in fc_extreme)
+
+    # 8. Malformed image decoding
+    assert _decode_image_payload("invalid-corrupted-base64===") is None
+    assert _decode_image_payload(None) is None
+
+    # 9. Vision line filters with empty lines
+    assert len(_filter_critical_vulnerabilities([])) > 0
+    assert len(_filter_actionable_fixes([])) > 0
