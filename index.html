@@ -59,7 +59,7 @@
   <header class="sticky top-0 z-50 command-nav px-4 lg:px-6 py-2.5 flex items-center justify-between">
     <div class="flex items-center space-x-3">
       <!-- Mobile & Desktop Sidebar Toggle Button -->
-      <button onclick="toggleSidebar()" class="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-emerald-400 border border-slate-800/80 transition flex items-center justify-center" title="Toggle Command Modules">
+      <button id="sidebarToggleBtn" onclick="toggleSidebar()" aria-label="Toggle Command Navigation Sidebar" aria-controls="commandSidebar" aria-expanded="false" class="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-emerald-400 border border-slate-800/80 transition flex items-center justify-center" title="Toggle Command Modules">
         <i data-lucide="menu" class="w-5 h-5"></i>
       </button>
 
@@ -91,7 +91,7 @@
       <!-- City Selector -->
       <div class="flex items-center bg-slate-900/90 border border-slate-700/60 rounded-xl px-2.5 py-1.5 shadow-inner">
         <i data-lucide="map-pin" class="w-4 h-4 text-emerald-400 mr-1.5"></i>
-        <select id="citySelect" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-200 outline-none cursor-pointer">
+        <select id="citySelect" aria-label="Select Target City for Real-Time AQI" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-200 outline-none cursor-pointer">
           <!-- Populated dynamically via JS -->
         </select>
       </div>
@@ -99,7 +99,7 @@
       <!-- Real-Time Dynamic AQI Badge -->
       <div id="topAqiBadge" class="flex items-center px-3 py-1.5 rounded-xl text-white font-bold text-xs sm:text-sm shadow-md transition-all">
         <span class="text-[10px] uppercase tracking-wider opacity-80 mr-1">AQI</span>
-        <span id="topAqiVal" class="text-sm sm:text-base tracking-tight font-extrabold font-mono">--</span>
+        <span id="topAqiVal" aria-live="polite" class="text-sm sm:text-base tracking-tight font-extrabold font-mono">--</span>
       </div>
 
       <!-- Offline Status Badge -->
@@ -109,13 +109,13 @@
       </div>
 
       <!-- Hindi Voice Trigger Button -->
-      <button onclick="switchTab('copilot'); startHindiVoicePrompt();" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 transition flex items-center space-x-1.5" title="हिंदी वॉयस असिस्टेंट">
+      <button onclick="switchTab('copilot'); startHindiVoicePrompt();" aria-label="Start Hindi Voice Assistant" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 transition flex items-center space-x-1.5" title="हिंदी वॉयस असिस्टेंट">
         <i data-lucide="mic" class="w-4 h-4"></i>
         <span class="text-xs font-bold hidden sm:inline">हिंदी वॉयस</span>
       </button>
 
       <!-- API Key Modal Button -->
-      <button id="openApiKeyModal" class="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/80 transition" title="Gemini GenAI Settings">
+      <button id="openApiKeyModal" aria-label="Gemini GenAI Settings" class="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/80 transition" title="Gemini GenAI Settings">
         <i data-lucide="sparkles" class="w-4 h-4 text-cyan-400"></i>
       </button>
     </div>
@@ -591,7 +591,7 @@
                     <span class="text-slate-300">Simulated Outdoor AQI</span>
                     <span id="simAqiVal" class="text-emerald-400 font-mono">428</span>
                   </div>
-                  <input type="range" id="simAqiSlider" min="50" max="800" value="428" oninput="runWhatIfSimulation()">
+                  <input type="range" id="simAqiSlider" aria-label="Simulated Outdoor AQI" min="50" max="800" value="428" oninput="runWhatIfSimulation()">
                 </div>
 
                 <!-- Commute Departure Delay Slider -->
@@ -600,7 +600,7 @@
                     <span class="text-slate-300">Commute Departure Shift (Past Morning Inversion)</span>
                     <span id="simDelayVal" class="text-cyan-300 font-mono">+1.5 hrs</span>
                   </div>
-                  <input type="range" id="simDelaySlider" min="0" max="4" step="0.5" value="1.5" oninput="runWhatIfSimulation()">
+                  <input type="range" id="simDelaySlider" aria-label="Commute Departure Shift in Hours" min="0" max="4" step="0.5" value="1.5" oninput="runWhatIfSimulation()">
                 </div>
 
                 <!-- Toggles Grid -->
@@ -732,7 +732,7 @@
                     <span class="text-slate-300">Room Size</span>
                     <span id="twinDimensionsVal" class="text-teal-300 font-mono">16 ft × 14 ft</span>
                   </div>
-                  <input type="range" id="twinLengthSlider" min="10" max="30" value="16" oninput="updateDigitalTwin()">
+                  <input type="range" id="twinLengthSlider" aria-label="Room Length in Feet" min="10" max="30" value="16" oninput="updateDigitalTwin()">
                   <span id="twinVolumeText" class="text-[11px] text-slate-400 block font-mono">Volume: 2,128 cu.ft</span>
                 </div>
 
@@ -955,7 +955,7 @@
             </div>
 
             <!-- Chat Messages Log -->
-            <div id="chatMessages" class="bg-charcoal-900 border border-slate-800 rounded-2xl p-4 sm:p-5 h-80 sm:h-96 overflow-y-auto space-y-3 text-xs leading-relaxed">
+            <div id="chatMessages" aria-live="polite" class="bg-charcoal-900 border border-slate-800 rounded-2xl p-4 sm:p-5 h-80 sm:h-96 overflow-y-auto space-y-3 text-xs leading-relaxed">
               <!-- Rendered via JS -->
             </div>
 
@@ -974,11 +974,11 @@
 
             <!-- Input Form -->
             <div class="p-3 bg-charcoal-900 border border-slate-800 rounded-2xl flex items-center space-x-2">
-              <button id="micBtn" onclick="toggleSpeechRecognition()" class="p-3 rounded-xl bg-charcoal-850 hover:bg-emerald-600 text-slate-300 hover:text-white border border-slate-700 transition" title="बोलेँ (Speak in Hindi)">
+              <button id="micBtn" onclick="toggleSpeechRecognition()" aria-label="Speak in Hindi" class="p-3 rounded-xl bg-charcoal-850 hover:bg-emerald-600 text-slate-300 hover:text-white border border-slate-700 transition" title="बोलेँ (Speak in Hindi)">
                 <i data-lucide="mic" class="w-4 h-4"></i>
               </button>
-              <input type="text" id="chatInput" placeholder="हिंदी या अंग्रेजी में पूछें (e.g. आज खिड़की कब खोलें?)..." class="flex-1 bg-charcoal-850 border border-slate-700 rounded-xl px-4 py-3 text-xs sm:text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500 transition">
-              <button id="sendChatBtn" class="p-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 transition">
+              <input type="text" id="chatInput" aria-label="Message to AI Copilot" placeholder="हिंदी या अंग्रेजी में पूछें (e.g. आज खिड़की कब खोलें?)..." class="flex-1 bg-charcoal-850 border border-slate-700 rounded-xl px-4 py-3 text-xs sm:text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500 transition">
+              <button id="sendChatBtn" aria-label="Send Message" class="p-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 transition">
                 <i data-lucide="send" class="w-4 h-4"></i>
               </button>
             </div>
@@ -1031,7 +1031,7 @@
               <div class="stat-box">
                 <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">Overall Progress</span>
                 <div class="flex items-baseline space-x-2">
-                  <span id="trackerOverallPct" class="text-2xl sm:text-3xl font-black text-emerald-400 font-mono tracking-tight">100%</span>
+                  <span id="trackerOverallPct" aria-live="polite" class="text-2xl sm:text-3xl font-black text-emerald-400 font-mono tracking-tight">100%</span>
                   <span class="text-[11px] text-emerald-500/80 font-medium">Ready</span>
                 </div>
               </div>

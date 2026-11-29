@@ -8,6 +8,7 @@ from fastapi import FastAPI, HTTPException, Request, UploadFile, File
 from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 
 from .models.schemas import (
     HouseholdProfile, CADRCalculationRequest, CADRCalculationResponse,
@@ -41,6 +42,24 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Compression Middleware for high efficiency
+app.add_middleware(GZipMiddleware, minimum_size=500)
+
+@app.middleware("http")
+async def security_and_cache_middleware(request: Request, call_next):
+    """Enforces modern HTTP security headers and optimal caching policies."""
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=(self)"
+    
+    # Static asset caching policy
+    if request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "public, max-age=86400, stale-while-revalidate=3600"
+    return response
 
 # Mount static assets
 if (BASE_DIR / "static").exists():
@@ -98,9 +117,13 @@ async def api_chat(req: AIChatRequest):
 
 @app.post("/api/vision-audit", response_model=VisionAuditResponse)
 async def api_vision_audit(req: VisionAuditRequest):
-    """Performs multimodal room or outdoor smog vision inspection."""
+    """Performs multimodal room or outdoor smog vision inspection with security validation."""
     try:
+        if len(req.image_base64) > 15 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Payload too large: Image exceeds 10MB limit.")
         return gemini_client.audit_image(req)
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -141,11 +164,12 @@ async def api_what_if_simulate(req: WhatIfRequest):
 
 @app.post("/api/safe-routes", response_model=RouteNavigationResponse)
 async def api_safe_routes(data: dict):
-    """Calculates particulate exposure and dosage across Highway, Canopy, and Metro routes."""
+    """Calculates particulate exposure and dosage across Highway, Canopy, and Metro routes with input sanitization."""
     try:
-        origin = data.get("origin", "Dwarka Sector 12")
-        dest = data.get("destination", "Connaught Place")
-        aqi = int(data.get("aqi", 428))
+        origin = str(data.get("origin", "Dwarka Sector 12")).strip()[:100]
+        dest = str(data.get("destination", "Connaught Place")).strip()[:100]
+        raw_aqi = int(data.get("aqi", 428))
+        aqi = max(10, min(1500, raw_aqi))
         return calculate_safe_routes(origin, dest, aqi)
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))

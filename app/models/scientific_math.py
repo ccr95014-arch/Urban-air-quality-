@@ -38,8 +38,8 @@ PRESSURE_REDUCTION_FACTORS = {
 }
 
 def calculate_cadr(req: CADRCalculationRequest) -> CADRCalculationResponse:
-    volume = req.room_length_ft * req.room_width_ft * req.ceiling_height_ft
-    area = req.room_length_ft * req.room_width_ft
+    volume = max(10.0, req.room_length_ft * req.room_width_ft * req.ceiling_height_ft)
+    area = max(1.0, req.room_length_ft * req.room_width_ft)
     required_cadr = (req.target_ach * volume) / 60.0
     
     filter_eff = FILTER_EFFICIENCIES.get(req.filter_type, 0.85)
@@ -224,12 +224,12 @@ def simulate_what_if(req: WhatIfRequest) -> WhatIfResponse:
         outdoor_pm25 += 95.0
 
     # Baseline: Poor sealing, open gas frying, unmitigated
-    base_indoor = outdoor_pm25 * 0.72 + 85.0 # +85 ug/m3 from open frying
+    base_indoor = max(1.0, outdoor_pm25 * 0.72 + 85.0) # +85 ug/m3 from open frying
     base_daily_inhaled = 24.0 * 0.75 * base_indoor
 
     # Simulated:
     seal_factor = 0.35 if "Tight" in req.window_sealing else (0.55 if "Moderate" in req.window_sealing else 0.78)
-    sim_indoor = outdoor_pm25 * seal_factor
+    sim_indoor = max(0.0, outdoor_pm25 * seal_factor)
 
     # Cooking effect
     if "Induction" in req.cooking_style:
@@ -356,12 +356,12 @@ def simulate_digital_twin(req: DigitalTwinRequest) -> DigitalTwinResponse:
     """
     Simulates dynamic room particulate clearance over 60 minutes.
     """
-    volume = req.room_length_ft * req.room_width_ft * req.ceiling_height_ft
-    outdoor_pm25 = aqi_to_pm25(req.outdoor_aqi)
+    volume = max(10.0, req.room_length_ft * req.room_width_ft * req.ceiling_height_ft)
+    outdoor_pm25 = max(5.0, aqi_to_pm25(req.outdoor_aqi))
 
     # Infiltration ACH based on sealing
     infil_ach = 0.4 if "Tight" in req.sealing_quality else (0.9 if "Moderate" in req.sealing_quality else 1.8)
-    initial_pm25 = round(outdoor_pm25 * (0.55 if infil_ach < 1.0 else 0.75), 1)
+    initial_pm25 = round(max(5.0, outdoor_pm25 * (0.55 if infil_ach < 1.0 else 0.75)), 1)
 
     cadr = req.purifier_cadr if req.purifier_running else 0.0
     purifier_ach = (cadr * 60.0) / volume if volume > 0 else 0.0
