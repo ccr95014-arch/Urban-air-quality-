@@ -158,6 +158,9 @@ function switchTab(tabId) {
   if (tabId === "digitaltwin" && state.twinChart) {
     state.twinChart.resize();
   }
+  if (tabId === "tracker" && typeof renderTrackerDashboard === "function") {
+    renderTrackerDashboard();
+  }
 }
 
 function initTabs() {

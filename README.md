@@ -73,6 +73,15 @@
 ### 10. ⚡ 100% Dynamic Engine (Zero Static Numbers)
 - Every metric dynamically reacts to location presets, custom AQI inputs, slider changes, time of day, and household profiles.
 
+### 11. 📊 Interactive Development Tracker Dashboard (SaaS Project Hub)
+- **SaaS-grade Project Management**: Real-time interactive tracker monitoring all 10 planned development features.
+- **Dynamic Metrics**: Instant recalculation of overall completion percentage, completed vs in-progress vs pending module counters, and progress bar visualization.
+- **Subtask Deliverables**: Checkable subtask checklists per module with automatic task status propagation.
+- **Priority & Status Tags**: Color-coded badges for **Critical**, **High**, and **Medium** priorities, with status selection (**Completed**, **In Progress**, **Not Started**).
+- **Interactive Controls**: Instant filters (`All`, `Critical`, `High`, `Medium`, `In Progress`, `Completed`), live search bar, "Mark All Completed", and "Reset Progress" with modal confirmation.
+- **Full Persistence & Export**: Saves all states to browser `localStorage` (`vayu_rakshak_dev_tracker_v1`) and supports one-click Markdown/JSON report export.
+
+
 ---
 
 ## 🚀 Quick Start Guide
@@ -102,6 +111,9 @@ python test_backend.py
 
 # Run async REST API integration tests
 python test_api_endpoints.py
+
+# Run Development Tracker tests
+python test_tracker.py
 ```
 
 ---

@@ -11,7 +11,7 @@ from app.main import (
     get_city_presets, get_inversion_curve, api_cadr_calculate,
     api_health_impact, api_chat, api_status,
     api_multi_agent_status, api_what_if_simulate, api_safe_routes,
-    api_digital_twin_simulate, api_hindi_voice_assist
+    api_digital_twin_simulate, api_hindi_voice_assist, api_tracker_status
 )
 from app.models.schemas import (
     CADRCalculationRequest, HouseholdProfile, HealthImpactRequest, AIChatRequest,
@@ -94,6 +94,12 @@ async def run_direct_tests():
     res_hindi = await api_hindi_voice_assist(req_hindi)
     assert len(res_hindi.hindi_reply) > 0
     print("✓ api_hindi_voice_assist() returned Hindi audio text")
+
+    # 12. Development Tracker Endpoint
+    res_tracker = await api_tracker_status()
+    assert res_tracker.total_tasks == 10
+    assert len(res_tracker.tasks) == 10
+    print(f"✓ api_tracker_status() returned {res_tracker.total_tasks} development tasks ({res_tracker.percentage}%)")
 
     print("\n🎉 ALL ASYNC API ENDPOINTS VALIDATED SUCCESSFULLY!")
 

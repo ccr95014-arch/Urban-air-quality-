@@ -201,3 +201,27 @@ class HindiVoiceResponse(BaseModel):
     english_translation: str
     suggested_actions_hindi: List[str]
     tts_text_hindi: str
+
+class TrackerSubtask(BaseModel):
+    text: str
+    completed: bool = False
+
+class TrackerTask(BaseModel):
+    id: int
+    title: str
+    category: str
+    priority: str
+    status: str
+    tabLink: Optional[str] = None
+    description: str
+    subtasks: List[TrackerSubtask] = []
+    lastUpdated: str
+
+class TrackerStatusResponse(BaseModel):
+    total_tasks: int
+    completed_tasks: int
+    in_progress_tasks: int
+    not_started_tasks: int
+    percentage: int
+    tasks: List[TrackerTask]
+

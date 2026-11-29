@@ -36,6 +36,7 @@
   
   <!-- Custom styles -->
   <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/tracker.css">
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
 
@@ -139,6 +140,11 @@
       <button class="nav-tab px-3 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition" data-tab="copilot">
         <i data-lucide="mic" class="w-3.5 h-3.5 text-emerald-400"></i>
         <span>Hindi Voice AI</span>
+      </button>
+      <button class="nav-tab px-3 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition border border-transparent" data-tab="tracker">
+        <i data-lucide="kanban" class="w-3.5 h-3.5 text-emerald-400"></i>
+        <span>Development Tracker</span>
+        <span id="navTrackerBadge" class="ml-1 text-[10px] px-1.5 py-0.2 rounded-full bg-slate-800 text-cyan-300 border border-cyan-800 font-bold">--%</span>
       </button>
     </div>
   </nav>
@@ -864,6 +870,123 @@
       </div>
     </section>
 
+    <!-- ================= TAB 11: DEVELOPMENT TRACKER DASHBOARD ================= -->
+    <section id="tab-tracker" class="tab-content hidden space-y-6">
+      
+      <!-- Premium SaaS Banner & Overall Analytics Header -->
+      <div class="tracker-banner rounded-3xl p-6 lg:p-8 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center space-x-2">
+              <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold uppercase tracking-wider">
+                SaaS Project Management Hub
+              </span>
+              <span class="text-xs text-slate-400 flex items-center space-x-1">
+                <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
+                <span>Last Synced: <span id="trackerLastUpdatedTime" class="font-mono text-slate-200">Just now</span></span>
+              </span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center space-x-2">
+              <span>Vayu-Rakshak Feature Development Tracker</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 max-w-2xl">
+              Track, audit, and verify the implementation progress of all 10 planned core modules in our AI-powered clean air defense ecosystem.
+            </p>
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="exportTrackerProgressReport()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center space-x-1.5 shadow-sm transition">
+              <i data-lucide="share-2" class="w-3.5 h-3.5 text-cyan-400"></i>
+              <span>Export Report</span>
+            </button>
+            <button onclick="markAllTrackerTasksCompleted()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center space-x-1.5 shadow-lg shadow-emerald-600/30 transition">
+              <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+              <span>Mark All Completed</span>
+            </button>
+            <button onclick="confirmResetTrackerProgress()" class="px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-red-950/40 text-slate-400 hover:text-red-300 border border-slate-800 hover:border-red-500/40 text-xs font-medium flex items-center space-x-1.5 transition" title="Reset all task checkboxes & progress">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>Reset</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Metric Stat Cards Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 pt-2">
+          <!-- Overall Completion Percentage -->
+          <div class="stat-box">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">Overall Progress</span>
+            <div class="flex items-baseline space-x-2">
+              <span id="trackerOverallPct" class="text-2xl sm:text-3xl font-black text-emerald-400 font-mono tracking-tight">100%</span>
+              <span class="text-[11px] text-emerald-500/80 font-medium">Ready</span>
+            </div>
+          </div>
+          <!-- Completed Tasks -->
+          <div class="stat-box">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">Completed Features</span>
+            <div class="flex items-baseline space-x-2">
+              <span id="trackerCountCompleted" class="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">10 / 10</span>
+              <span class="text-[11px] text-slate-400">Modules</span>
+            </div>
+          </div>
+          <!-- In Progress Tasks -->
+          <div class="stat-box">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">In Progress</span>
+            <div class="flex items-baseline space-x-2">
+              <span id="trackerCountInProgress" class="text-2xl sm:text-3xl font-black text-cyan-400 font-mono tracking-tight">0</span>
+              <span class="text-[11px] text-slate-400">Active</span>
+            </div>
+          </div>
+          <!-- Subtasks / Deliverables -->
+          <div class="stat-box">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">Key Deliverables</span>
+            <div class="flex items-baseline space-x-2">
+              <span id="trackerCountSubtasks" class="text-sm sm:text-base font-bold text-slate-200 font-mono tracking-tight">32 of 32 items</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Overall Visual Progress Bar -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs text-slate-400 font-medium">
+            <span>Phase 1 Ecosystem Readiness</span>
+            <span class="text-emerald-400 font-mono font-bold">Production Ready</span>
+          </div>
+          <div class="w-full bg-slate-900/90 rounded-full h-3 p-0.5 border border-slate-700/80 overflow-hidden shadow-inner">
+            <div id="trackerOverallBar" class="progress-bar-shimmer h-full rounded-full transition-all duration-500" style="width: 100%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SaaS Interactive Control Toolbar: Filters & Search -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- Filter Tabs -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-semibold text-slate-400 mr-1 hidden sm:inline">Filter:</span>
+          <button class="tracker-filter-btn active" data-filter="all" onclick="setTrackerFilter('all')">All (10)</button>
+          <button class="tracker-filter-btn" data-filter="critical" onclick="setTrackerFilter('critical')">Critical (3)</button>
+          <button class="tracker-filter-btn" data-filter="high" onclick="setTrackerFilter('high')">High (5)</button>
+          <button class="tracker-filter-btn" data-filter="medium" onclick="setTrackerFilter('medium')">Medium (2)</button>
+          <button class="tracker-filter-btn" data-filter="inprogress" onclick="setTrackerFilter('inprogress')">In Progress</button>
+          <button class="tracker-filter-btn" data-filter="completed" onclick="setTrackerFilter('completed')">Completed</button>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="relative w-full md:w-72">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+          <input type="text" id="trackerSearchInput" oninput="handleTrackerSearch(this.value)" 
+                 placeholder="Search task or deliverable..." 
+                 class="w-full bg-slate-950 border border-slate-700/80 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-emerald-500 transition">
+        </div>
+      </div>
+
+      <!-- 10 Task Cards Grid Container -->
+      <div id="trackerTasksContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Rendered dynamically by tracker.js -->
+      </div>
+
+    </section>
+
   </main>
 
   <!-- OFFLINE PROTECTION PACK MODAL -->
@@ -982,7 +1105,29 @@
     </div>
   </footer>
 
-  <!-- Script -->
+  <!-- TRACKER RESET CONFIRMATION MODAL -->
+  <div id="trackerResetModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center space-x-3 text-amber-400">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+        <h3 class="font-bold text-white text-base">Reset Tracker Progress?</h3>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        This will reset all task checkmarks, status overrides, and timestamps back to the default factory state. Are you sure you want to proceed?
+      </p>
+      <div class="flex justify-end space-x-2 pt-2">
+        <button onclick="closeTrackerResetModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">
+          Cancel
+        </button>
+        <button onclick="executeTrackerReset()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-lg shadow-red-600/30">
+          Yes, Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/static/js/tracker.js"></script>
   <script src="/static/js/app.js"></script>
 </body>
 </html>
