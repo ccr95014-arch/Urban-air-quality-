@@ -58,6 +58,9 @@ from .models.scientific_math import (
 from .services.tracker_service import get_tracker_status
 
 BASE_DIR = Path(__file__).resolve().parent
+ROOT_DIR = BASE_DIR.parent
+STATIC_DIR = ROOT_DIR / "static" if (ROOT_DIR / "static").exists() else BASE_DIR / "static"
+INDEX_FILE = ROOT_DIR / "index.html" if (ROOT_DIR / "index.html").exists() else BASE_DIR / "templates" / "index.html"
 START_TIME = time.time()
 
 # Instantiate FastAPI Application with OpenAPI metadata
@@ -114,10 +117,8 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 
 
 # Mount static assets
-if (BASE_DIR / "static").exists():
-    app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
-elif (BASE_DIR.parent / "static").exists():
-    app.mount("/static", StaticFiles(directory=str(BASE_DIR.parent / "static")), name="static")
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 # Global GenAI client instance
 gemini_client = GeminiClient()
@@ -155,11 +156,8 @@ async def readiness_probe():
 @app.get("/", response_class=HTMLResponse, tags=["Presentation"])
 async def serve_index(request: Request):
     """Serves the main Vayu-Rakshak single-page application."""
-    index_file = BASE_DIR / "templates" / "index.html"
-    if not index_file.exists():
-        index_file = BASE_DIR.parent / "index.html"
-    if index_file.exists():
-        return HTMLResponse(content=index_file.read_text(encoding="utf-8"))
+    if INDEX_FILE.exists():
+        return HTMLResponse(content=INDEX_FILE.read_text(encoding="utf-8"))
     return HTMLResponse(content="<h1>Vayu-Rakshak is running on Render...</h1>")
 
 
