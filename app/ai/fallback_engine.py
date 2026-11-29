@@ -4,13 +4,13 @@ Provides high-fidelity, scientifically validated multi-agent reasoning,
 IAQ audits, and emergency smog responses when the Gemini API key is not configured or rate-limited.
 """
 
-import json
-from typing import Dict, Any, List
 from ..models.schemas import (
-    AIChatRequest, AIChatResponse, VisionAuditRequest, VisionAuditResponse,
-    HouseholdProfile
+    AIChatRequest,
+    AIChatResponse,
+    VisionAuditRequest,
+    VisionAuditResponse,
 )
-from ..models.aqi_data import CITY_AQI_PRESETS, DIURNAL_HOURLY_INVERSION_CURVE
+
 
 class FallbackAIEngine:
     """
@@ -22,7 +22,7 @@ class FallbackAIEngine:
     def answer_chat(req: AIChatRequest) -> AIChatResponse:
         query = req.message.lower()
         aqi = req.profile.aqi_override if req.profile.aqi_override else req.current_aqi
-        
+
         # Assess emergency level
         if aqi > 400:
             emergency = "Hazardous"
@@ -49,7 +49,7 @@ class FallbackAIEngine:
                 "Keep bedroom air purifier running at 5+ ACH",
                 "Warm saline nasal mist twice daily",
                 "Keep AC/Car ventilation strictly on recirculate mode",
-                "Reschedule high-intensity physical activity to 1:30 PM - 3:00 PM"
+                "Reschedule high-intensity physical activity to 1:30 PM - 3:00 PM",
             ]
             scientific = (
                 "Thermal inversion layers compress the atmospheric mixing height down to <150 meters in morning hours, "
@@ -58,26 +58,26 @@ class FallbackAIEngine:
             followups = [
                 "How do I fit an N95 mask properly on a 5-year-old?",
                 "What indoor games can replace outdoor sports today?",
-                "How can I build an emergency DIY purifier for the nursery?"
+                "How can I build an emergency DIY purifier for the nursery?",
             ]
 
         elif any(w in query for w in ["diy", "purifier", "filter", "box fan", "cadr", "cheap", "cost"]):
             reply = (
-                f"**DIY Air Purifier Engineering Guide (Corsi-Rosenthal Box & Box Fan Hacks)**\n\n"
-                f"You do not need an expensive ₹25,000 commercial air purifier to protect your family. "
-                f"A scientifically verified DIY setup achieves **up to 450 CFM CADR**, rivaling multi-thousand-dollar HEPA units.\n\n"
-                f"**The Corsi-Rosenthal 4-Filter Cube Setup:**\n"
-                f"1. **Components Needed**: One 20-inch box fan (₹1,500 - ₹2,000 / $25), 4 MERV-13 pleated HVAC filters (20x20x1 or 20x20x2 inches), duct tape, and a cardboard shroud.\n"
-                f"2. **Airflow Direction**: Place the 4 filters as the four vertical walls of a cube (arrows on filters pointing INWARD). Tape the bottom cardboard base tight. Place the fan on top blowing UPWARD/OUTWARD.\n"
-                f"3. **The Critical Cardboard Shroud**: Cut a circular hole (diameter ~14-15 inches) in a square cardboard sheet and tape it to the front face of the fan. This prevents circular air vortex backflow at the blade tips, boosting CADR by 18-22%!\n"
-                f"4. **Single-Filter Emergency Quick Hack**: If building a cube isn't possible today, simply tape one 20x20 MERV-13 filter flat to the BACK (intake) of a standard box fan with duct tape. Run on speed 2 for continuous quiet filtration."
+                "**DIY Air Purifier Engineering Guide (Corsi-Rosenthal Box & Box Fan Hacks)**\n\n"
+                "You do not need an expensive ₹25,000 commercial air purifier to protect your family. "
+                "A scientifically verified DIY setup achieves **up to 450 CFM CADR**, rivaling multi-thousand-dollar HEPA units.\n\n"
+                "**The Corsi-Rosenthal 4-Filter Cube Setup:**\n"
+                "1. **Components Needed**: One 20-inch box fan (₹1,500 - ₹2,000 / $25), 4 MERV-13 pleated HVAC filters (20x20x1 or 20x20x2 inches), duct tape, and a cardboard shroud.\n"
+                "2. **Airflow Direction**: Place the 4 filters as the four vertical walls of a cube (arrows on filters pointing INWARD). Tape the bottom cardboard base tight. Place the fan on top blowing UPWARD/OUTWARD.\n"
+                "3. **The Critical Cardboard Shroud**: Cut a circular hole (diameter ~14-15 inches) in a square cardboard sheet and tape it to the front face of the fan. This prevents circular air vortex backflow at the blade tips, boosting CADR by 18-22%!\n"
+                "4. **Single-Filter Emergency Quick Hack**: If building a cube isn't possible today, simply tape one 20x20 MERV-13 filter flat to the BACK (intake) of a standard box fan with duct tape. Run on speed 2 for continuous quiet filtration."
             )
             checklist = [
                 "Acquire 4 MERV-13 pleated filters (or 1 for emergency quick build)",
                 "Verify filter airflow arrows point inward toward fan blades",
                 "Cut 14-inch circular cardboard shroud for fan face",
                 "Seal all 8 corner seams with heavy duct tape (no air bypass)",
-                "Place unit 2 feet away from walls in the center of the room"
+                "Place unit 2 feet away from walls in the center of the room",
             ]
             scientific = (
                 "Parallel filtration through 4 filters lowers face velocity to <50 ft/min, "
@@ -86,25 +86,25 @@ class FallbackAIEngine:
             followups = [
                 "Can I use a regular pedestal fan instead of a box fan?",
                 "How long do MERV-13 filters last in 400+ AQI?",
-                "How do I calculate the CADR for my specific room size?"
+                "How do I calculate the CADR for my specific room size?",
             ]
 
         elif any(w in query for w in ["cooking", "kitchen", "ventilation", "exhaust", "fry", "roti"]):
             reply = (
-                f"**Clean Kitchen Smog Management Protocol**\n\n"
-                f"Indoor cooking—especially frying, tempering spices (tadka), or high-heat grilling—can generate "
-                f"internal PM2.5 spikes exceeding **600 to 1,200 µg/m³**, trapping toxic ultrafine particles inside your living spaces.\n\n"
-                f"1. **Pre-Purge Exhaust Routine**: Turn on the kitchen exhaust fan / range hood **2 full minutes before** lighting the gas burner to establish negative pressure.\n"
-                f"2. **Isolate Living & Sleeping Areas**: Keep kitchen doors and connecting room doors firmly closed. Do not let cooking aerosols migrate into bedrooms where family members sleep.\n"
-                f"3. **Cracked Kitchen Window Strategy**: Open the kitchen window by only 2 inches near the exhaust fan to provide make-up air, preventing the exhaust fan from pulling smoky back-drafts from building service shafts.\n"
-                f"4. **Electric Induction Over Gas**: Whenever possible, use induction cooktops to eliminate nitrogen dioxide (NO2), carbon monoxide (CO), and formaldehyde combustion byproducts."
+                "**Clean Kitchen Smog Management Protocol**\n\n"
+                "Indoor cooking—especially frying, tempering spices (tadka), or high-heat grilling—can generate "
+                "internal PM2.5 spikes exceeding **600 to 1,200 µg/m³**, trapping toxic ultrafine particles inside your living spaces.\n\n"
+                "1. **Pre-Purge Exhaust Routine**: Turn on the kitchen exhaust fan / range hood **2 full minutes before** lighting the gas burner to establish negative pressure.\n"
+                "2. **Isolate Living & Sleeping Areas**: Keep kitchen doors and connecting room doors firmly closed. Do not let cooking aerosols migrate into bedrooms where family members sleep.\n"
+                "3. **Cracked Kitchen Window Strategy**: Open the kitchen window by only 2 inches near the exhaust fan to provide make-up air, preventing the exhaust fan from pulling smoky back-drafts from building service shafts.\n"
+                "4. **Electric Induction Over Gas**: Whenever possible, use induction cooktops to eliminate nitrogen dioxide (NO2), carbon monoxide (CO), and formaldehyde combustion byproducts."
             )
             checklist = [
                 "Turn exhaust fan on 2 mins before cooking starts",
                 "Close interior kitchen doors to isolate living areas",
                 "Cover frying pans with lids to trap aerosolized oil droplets",
                 "Wipe kitchen stove and grease traps with damp soapy cloth",
-                "Run air purifier in adjacent living room on high during dinner prep"
+                "Run air purifier in adjacent living room on high during dinner prep",
             ]
             scientific = (
                 "Aerosolized cooking oils and gas combustion generate ultrafine particles (<0.1 µm) "
@@ -113,7 +113,7 @@ class FallbackAIEngine:
             followups = [
                 "How dangerous are gas stoves for asthmatic children?",
                 "What is the best way to clean indoor surfaces without raising dust?",
-                "When is the safest time to ventilate the house today?"
+                "When is the safest time to ventilate the house today?",
             ]
 
         elif any(w in query for w in ["window", "air out", "ventilate", "fresh air", "inversion", "time"]):
@@ -130,7 +130,7 @@ class FallbackAIEngine:
                 "Execute rapid 15-minute cross-ventilation between 1:30 PM and 3:00 PM",
                 "Close all windows firmly before sunset (4:30 PM)",
                 "Seal window frame perimeter gaps with weatherstripping or rolled towels",
-                "Run bedroom air purifier on maximum boost immediately after closing"
+                "Run bedroom air purifier on maximum boost immediately after closing",
             ]
             scientific = (
                 "Solar heating drives convective boundary layer growth from ~120m at dawn to ~800m by mid-afternoon, "
@@ -139,7 +139,7 @@ class FallbackAIEngine:
             followups = [
                 "How do I seal drafty sliding balcony windows easily?",
                 "Can indoor plants replace the need for opening windows?",
-                "What should I do if my room feels stuffy with high CO2?"
+                "What should I do if my room feels stuffy with high CO2?",
             ]
 
         else:
@@ -157,7 +157,7 @@ class FallbackAIEngine:
                 "Verify air purifiers maintain at least 4-5 Air Changes per Hour",
                 "Replace cloth masks with certified N95 / FFP2 respirators",
                 "Set car ventilation to internal recirculation mode",
-                "Avoid burning incense, dhoop, or candles indoors"
+                "Avoid burning incense, dhoop, or candles indoors",
             ]
             scientific = (
                 "Exposure to fine particulate matter (PM2.5) triggers systemic oxidative stress and endothelial inflammation. "
@@ -166,7 +166,7 @@ class FallbackAIEngine:
             followups = [
                 "Calculate CADR for my bedroom size",
                 "Show my family's estimated PM2.5 avoidance today",
-                "How can our community organize a zero-burn watch?"
+                "How can our community organize a zero-burn watch?",
             ]
 
         return AIChatResponse(
@@ -174,7 +174,7 @@ class FallbackAIEngine:
             emergency_level=emergency,
             action_checklist=checklist,
             scientific_rationale=scientific,
-            suggested_followups=followups
+            suggested_followups=followups,
         )
 
     @staticmethod
@@ -188,24 +188,24 @@ class FallbackAIEngine:
                     "Severe visual contrast degradation (< 350 meters visibility)",
                     "Dense particulate haze with characteristic grey-brown photochemical cast",
                     "Complete occlusion of distant horizon landmarks and skyline",
-                    "Surface layer stagnant thermal inversion cap"
+                    "Surface layer stagnant thermal inversion cap",
                 ],
                 critical_vulnerabilities=[
                     "High ambient PM2.5 and PM10 concentration entering through natural building infiltration",
                     "Extremely hazardous to exercise or breathe outdoor ambient air without certified N95/FFP2 protection",
-                    "Risk of acute conjunctival eye irritation and upper airway cough"
+                    "Risk of acute conjunctival eye irritation and upper airway cough",
                 ],
                 actionable_fixes=[
                     "Strictly cancel all outdoor morning recreation, cycling, and workouts",
                     "Wear well-fitted N95 masks for mandatory transit",
                     "Inspect and close all home balcony doors and windows immediately",
-                    "Turn household ventilation systems to internal recirculate mode only"
+                    "Turn household ventilation systems to internal recirculate mode only",
                 ],
                 estimated_indoor_aqi_impact="Outdoor AQI 420+ will infiltrate unsealed rooms, pushing indoor AQI to 280-320 without filtration.",
                 diy_suggestions=[
                     "Seal sliding balcony door tracks with damp cloth towels to block cold smog drafts",
-                    "Place a portable DIY fan-filter unit near the main entrance to scrub incoming air"
-                ]
+                    "Place a portable DIY fan-filter unit near the main entrance to scrub incoming air",
+                ],
             )
         else:
             return VisionAuditResponse(
@@ -215,23 +215,23 @@ class FallbackAIEngine:
                     "Window perimeter joint with potential draft leakage",
                     "Floor surfaces with settled particulate accumulation",
                     "Central living/sleeping breathing zone requiring active laminar airflow",
-                    "Proximity to interior doorways and external airflow paths"
+                    "Proximity to interior doorways and external airflow paths",
                 ],
                 critical_vulnerabilities=[
                     "Unsealed window frame edges allow fine sub-micron particulates to penetrate through negative building pressure",
                     "Dry cleaning or fan turbulence may re-suspend coarse dust (PM10) and fine soot (PM2.5)",
-                    "Lack of localized mechanical filtration directly in the sleeping breathing zone"
+                    "Lack of localized mechanical filtration directly in the sleeping breathing zone",
                 ],
                 actionable_fixes=[
                     "Apply silicone weatherstripping foam tape along the perimeter of window sashes",
                     "Switch immediately from dry broom sweeping to damp microfiber wet mopping",
                     "Position an air cleaner or DIY Corsi-Rosenthal unit 2-3 feet from walls with uninhibited 360-degree intake",
-                    "Keep bedroom doors closed during peak outdoor smog hours to maintain a high-ACH microclimate"
+                    "Keep bedroom doors closed during peak outdoor smog hours to maintain a high-ACH microclimate",
                 ],
                 estimated_indoor_aqi_impact="Implementing these room hacks reduces indoor PM2.5 concentrations by 55% to 75% within 45 minutes.",
                 diy_suggestions=[
                     "Build a 20-inch Corsi-Rosenthal Box Purifier (CADR ~400 CFM) at 20% the cost of commercial units",
                     "Install a 14-inch circular cardboard flow shroud on the fan face to eliminate blade vortex backflow",
-                    "Use damp rolled bath towels at the base of exterior doors as zero-cost draft stoppers"
-                ]
+                    "Use damp rolled bath towels at the base of exterior doors as zero-cost draft stoppers",
+                ],
             )

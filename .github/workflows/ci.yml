@@ -1,0 +1,41 @@
+name: Vayu-Rakshak Enterprise CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  quality-gate:
+    name: Code Quality, Security & Automated Testing
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install ruff bandit pytest
+
+      - name: Ruff Code Quality & Formatting Gate
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Bandit Security Vulnerability Audit
+        run: |
+          bandit -r app -ll
+
+      - name: Run Pytest Test Suite
+        run: |
+          pytest -v

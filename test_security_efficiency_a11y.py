@@ -4,17 +4,17 @@ for Vayu-Rakshak (वायु-रक्षक) / PranaRakshak.
 """
 
 import unittest
-import os
-import re
+
 from fastapi.testclient import TestClient
+
 from app.main import app
-from app.models.scientific_math import calculate_cadr, simulate_digital_twin
 from app.models.schemas import CADRCalculationRequest, DigitalTwinRequest
+from app.models.scientific_math import calculate_cadr, simulate_digital_twin
 
 client = TestClient(app)
 
+
 class TestSecurityEfficiencyA11y(unittest.TestCase):
-    
     def test_01_security_headers_present(self):
         """Verify essential HTTP security headers are enforced."""
         response = client.get("/")
@@ -36,21 +36,16 @@ class TestSecurityEfficiencyA11y(unittest.TestCase):
     def test_03_vision_audit_payload_security_limit(self):
         """Verify payload over 15MB base64 limit is rejected with HTTP 413."""
         huge_payload = "A" * (16 * 1024 * 1024)
-        response = client.post("/api/vision-audit", json={
-            "image_base64": huge_payload,
-            "audit_type": "room"
-        })
+        response = client.post("/api/vision-audit", json={"image_base64": huge_payload, "audit_type": "room"})
         self.assertEqual(response.status_code, 413)
         self.assertIn("Payload too large", response.text)
 
     def test_04_safe_routes_input_sanitization_and_bounds(self):
         """Verify safe-routes sanitizes oversized strings and clamps AQI values safely."""
         long_origin = "A" * 500
-        response = client.post("/api/safe-routes", json={
-            "origin": long_origin,
-            "destination": "Noida Sector 62",
-            "aqi": 999999
-        })
+        response = client.post(
+            "/api/safe-routes", json={"origin": long_origin, "destination": "Noida Sector 62", "aqi": 999999}
+        )
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertIn("routes", data)
@@ -67,7 +62,7 @@ class TestSecurityEfficiencyA11y(unittest.TestCase):
             fan_cfm=450.0,
             filter_type="MERV-13",
             num_filters=4,
-            target_ach=5.0
+            target_ach=5.0,
         )
         res = calculate_cadr(req)
         # Volume clamped to max(10.0, ...) and area to max(1.0, ...)
@@ -84,7 +79,7 @@ class TestSecurityEfficiencyA11y(unittest.TestCase):
             outdoor_aqi=-50,
             purifier_cadr=0.0,
             sealing_quality="Poor (Visible Gaps)",
-            purifier_running=False
+            purifier_running=False,
         )
         res = simulate_digital_twin(req)
         self.assertEqual(len(res.trajectory), 13)
@@ -92,7 +87,7 @@ class TestSecurityEfficiencyA11y(unittest.TestCase):
 
     def test_07_accessibility_markup_verification(self):
         """Verify index.html contains ARIA attributes, live regions, and screen reader utilities."""
-        with open("index.html", "r", encoding="utf-8") as f:
+        with open("index.html", encoding="utf-8") as f:
             html = f.read()
         self.assertIn('aria-label="Toggle Command Navigation Sidebar"', html)
         self.assertIn('aria-label="Select Target City for Real-Time AQI"', html)
@@ -102,11 +97,12 @@ class TestSecurityEfficiencyA11y(unittest.TestCase):
 
     def test_08_css_accessibility_classes(self):
         """Verify style.css includes :focus-visible, .sr-only, and prefers-reduced-motion."""
-        with open("static/css/style.css", "r", encoding="utf-8") as f:
+        with open("static/css/style.css", encoding="utf-8") as f:
             css = f.read()
         self.assertIn(":focus-visible", css)
         self.assertIn(".sr-only", css)
         self.assertIn("prefers-reduced-motion: reduce", css)
+
 
 if __name__ == "__main__":
     unittest.main()

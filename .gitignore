@@ -10,6 +10,7 @@ venv/
 .vscode/
 .vercel/
 .pytest_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 Thumbs.db

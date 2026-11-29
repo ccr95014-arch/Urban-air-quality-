@@ -2,21 +2,36 @@
 Direct async integration tests for FastAPI endpoint functions.
 """
 
-import sys
 import asyncio
+import sys
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from app.main import (
-    get_city_presets, get_inversion_curve, api_cadr_calculate,
-    api_health_impact, api_chat, api_status,
-    api_multi_agent_status, api_what_if_simulate, api_safe_routes,
-    api_digital_twin_simulate, api_hindi_voice_assist, api_tracker_status
+    api_cadr_calculate,
+    api_chat,
+    api_digital_twin_simulate,
+    api_health_impact,
+    api_hindi_voice_assist,
+    api_multi_agent_status,
+    api_safe_routes,
+    api_status,
+    api_tracker_status,
+    api_what_if_simulate,
+    get_city_presets,
+    get_inversion_curve,
 )
 from app.models.schemas import (
-    CADRCalculationRequest, HouseholdProfile, HealthImpactRequest, AIChatRequest,
-    WhatIfRequest, DigitalTwinRequest, HindiVoiceRequest
+    AIChatRequest,
+    CADRCalculationRequest,
+    DigitalTwinRequest,
+    HealthImpactRequest,
+    HindiVoiceRequest,
+    HouseholdProfile,
+    WhatIfRequest,
 )
+
 
 async def run_direct_tests():
     print("Testing API endpoints directly...")
@@ -38,7 +53,7 @@ async def run_direct_tests():
         ceiling_height_ft=9.5,
         fan_cfm=450.0,
         filter_type="MERV-13",
-        num_filters=4
+        num_filters=4,
     )
     res_cadr = await api_cadr_calculate(req_cadr)
     assert res_cadr.ach_achieved > 5.0
@@ -53,9 +68,7 @@ async def run_direct_tests():
 
     # 5. Chat Endpoint
     req_chat = AIChatRequest(
-        message="What is the safest window to air out the living room?",
-        profile=profile,
-        current_aqi=410
+        message="What is the safest window to air out the living room?", profile=profile, current_aqi=410
     )
     res_chat = await api_chat(req_chat)
     assert res_chat.emergency_level in ["Normal", "Warning", "Severe", "Hazardous"]
@@ -102,6 +115,7 @@ async def run_direct_tests():
     print(f"✓ api_tracker_status() returned {res_tracker.total_tasks} development tasks ({res_tracker.percentage}%)")
 
     print("\n🎉 ALL ASYNC API ENDPOINTS VALIDATED SUCCESSFULLY!")
+
 
 if __name__ == "__main__":
     asyncio.run(run_direct_tests())
