@@ -1,7 +1,9 @@
 """
-Entry point to launch PranaRakshak (प्राणरक्षक).
+Entry point to launch Vayu-Rakshak / PranaRakshak (वायु-रक्षक / प्राणरक्षक).
+Supports local execution and cloud platforms (Render, Railway, Heroku).
 """
 
+import os
 import sys
 import socket
 import uvicorn
@@ -17,12 +19,20 @@ def find_available_port(start_port: int = 8000, max_port: int = 8020) -> int:
     return start_port
 
 if __name__ == "__main__":
-    port = find_available_port(8000)
+    # Render, Railway, Heroku provide PORT in environment variables
+    env_port = os.environ.get("PORT")
+    if env_port:
+        port = int(env_port)
+        host = "0.0.0.0"
+    else:
+        port = find_available_port(8000)
+        host = "0.0.0.0"
+
     print("=" * 65)
-    print("   PranaRakshak (प्राणरक्षक) — Winter Smog & Clean Air Assistant")
+    print("   Vayu-Rakshak (PranaRakshak) — Clean Air Assistant")
     print("=" * 65)
-    print(f"🚀 Starting PranaRakshak web server on: http://127.0.0.1:{port}")
+    print(f"🚀 Starting web server on http://{host}:{port}")
     print("🌿 Powered by Google Gemini GenAI & Aerosol Physics Modeling")
     print("=" * 65)
     
-    uvicorn.run("app.main:app", host="127.0.0.1", port=port, reload=False, log_level="info")
+    uvicorn.run("app.main:app", host=host, port=port, reload=False, log_level="info")
