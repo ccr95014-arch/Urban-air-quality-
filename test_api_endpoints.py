@@ -9,10 +9,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from app.main import (
     get_city_presets, get_inversion_curve, api_cadr_calculate,
-    api_health_impact, api_chat, api_status
+    api_health_impact, api_chat, api_status,
+    api_multi_agent_status, api_what_if_simulate, api_safe_routes,
+    api_digital_twin_simulate, api_hindi_voice_assist
 )
 from app.models.schemas import (
-    CADRCalculationRequest, HouseholdProfile, HealthImpactRequest, AIChatRequest
+    CADRCalculationRequest, HouseholdProfile, HealthImpactRequest, AIChatRequest,
+    WhatIfRequest, DigitalTwinRequest, HindiVoiceRequest
 )
 
 async def run_direct_tests():
@@ -63,6 +66,34 @@ async def run_direct_tests():
     res_status = await api_status()
     assert res_status["status"] == "online"
     print("✓ api_status() returned online")
+
+    # 7. Multi-Agent Command Centre Endpoint
+    res_agents = await api_multi_agent_status(aqi=435, city="Delhi-NCR")
+    assert len(res_agents.agents) == 7
+    print(f"✓ api_multi_agent_status() returned 7 agents ({res_agents.consensus_threat_level})")
+
+    # 8. What-If Simulator Endpoint
+    req_whatif = WhatIfRequest(outdoor_aqi=450, has_diy_purifier=True, use_n95=True)
+    res_whatif = await api_what_if_simulate(req_whatif)
+    assert res_whatif.indoor_reduction_pct > 50
+    print(f"✓ api_what_if_simulate() returned {res_whatif.indoor_reduction_pct}% reduction")
+
+    # 9. Safe Routes Endpoint
+    res_routes = await api_safe_routes({"origin": "Dwarka", "destination": "CP", "aqi": 420})
+    assert len(res_routes.routes) == 3
+    print(f"✓ api_safe_routes() returned {len(res_routes.routes)} route options")
+
+    # 10. Digital Twin Endpoint
+    req_twin = DigitalTwinRequest(room_length_ft=16, room_width_ft=14, ceiling_height_ft=9.5, outdoor_aqi=420)
+    res_twin = await api_digital_twin_simulate(req_twin)
+    assert res_twin.ach_achieved > 4.0
+    print(f"✓ api_digital_twin_simulate() returned {res_twin.ach_achieved} ACH")
+
+    # 11. Hindi Voice Assist Endpoint
+    req_hindi = HindiVoiceRequest(query_text="बच्चों की सुरक्षा कैसे करें?", current_aqi=430)
+    res_hindi = await api_hindi_voice_assist(req_hindi)
+    assert len(res_hindi.hindi_reply) > 0
+    print("✓ api_hindi_voice_assist() returned Hindi audio text")
 
     print("\n🎉 ALL ASYNC API ENDPOINTS VALIDATED SUCCESSFULLY!")
 

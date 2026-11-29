@@ -12,9 +12,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from .models.schemas import (
     HouseholdProfile, CADRCalculationRequest, CADRCalculationResponse,
     HealthImpactRequest, HealthImpactResponse, AIChatRequest, AIChatResponse,
-    VisionAuditRequest, VisionAuditResponse
+    VisionAuditRequest, VisionAuditResponse,
+    MultiAgentCommandResponse, WhatIfRequest, WhatIfResponse,
+    RouteNavigationResponse, DigitalTwinRequest, DigitalTwinResponse,
+    HindiVoiceRequest, HindiVoiceResponse
 )
-from .models.scientific_math import calculate_cadr, compute_health_impact
+from .models.scientific_math import (
+    calculate_cadr, compute_health_impact,
+    simulate_what_if, calculate_safe_routes, simulate_digital_twin,
+    get_multi_agent_status, process_hindi_voice_query
+)
 from .models.aqi_data import CITY_AQI_PRESETS, get_hourly_forecast
 from .ai.gemini_client import GeminiClient
 
@@ -108,5 +115,48 @@ async def api_status():
         "status": "online",
         "gemini_active": gemini_client.is_configured(),
         "default_city": "Delhi-NCR",
-        "version": "1.0.0"
+        "version": "2.0.0"
     }
+
+@app.get("/api/multi-agent-status", response_model=MultiAgentCommandResponse)
+async def api_multi_agent_status(aqi: int = 428, city: str = "Delhi-NCR"):
+    """Returns real-time status and insights for Orchestrator and 6 Specialized AI Agents."""
+    try:
+        return get_multi_agent_status(aqi, city)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/what-if-simulate", response_model=WhatIfResponse)
+async def api_what_if_simulate(req: WhatIfRequest):
+    """Calculates live scenario what-if simulations for lifestyle and pollution shifts."""
+    try:
+        return simulate_what_if(req)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/safe-routes", response_model=RouteNavigationResponse)
+async def api_safe_routes(data: dict):
+    """Calculates particulate exposure and dosage across Highway, Canopy, and Metro routes."""
+    try:
+        origin = data.get("origin", "Dwarka Sector 12")
+        dest = data.get("destination", "Connaught Place")
+        aqi = int(data.get("aqi", 428))
+        return calculate_safe_routes(origin, dest, aqi)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/digital-twin-simulate", response_model=DigitalTwinResponse)
+async def api_digital_twin_simulate(req: DigitalTwinRequest):
+    """Simulates 60-minute indoor aerodynamic clearance trajectory."""
+    try:
+        return simulate_digital_twin(req)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/hindi-voice-assist", response_model=HindiVoiceResponse)
+async def api_hindi_voice_assist(req: HindiVoiceRequest):
+    """Processes Hindi hands-free voice interactions."""
+    try:
+        return process_hindi_voice_query(req)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))

@@ -83,6 +83,7 @@ class AIChatRequest(BaseModel):
     current_aqi: int
     conversation_history: List[Dict[str, str]] = []
     image_base64: Optional[str] = None
+    language: str = "en" # "en" or "hi"
 
 class AIChatResponse(BaseModel):
     reply: str
@@ -90,6 +91,7 @@ class AIChatResponse(BaseModel):
     action_checklist: List[str]
     scientific_rationale: str
     suggested_followups: List[str]
+    hindi_reply: Optional[str] = None
 
 class VisionAuditRequest(BaseModel):
     image_base64: str
@@ -105,3 +107,97 @@ class VisionAuditResponse(BaseModel):
     actionable_fixes: List[str]
     estimated_indoor_aqi_impact: str
     diy_suggestions: List[str]
+
+# ================= NEW ADVANCED MODULE SCHEMAS =================
+
+class AgentStatus(BaseModel):
+    id: str
+    name: str
+    hindi_name: str
+    role: str
+    domain: str
+    status: str # "Active", "Analyzing", "Standby"
+    confidence_pct: int
+    latest_insight: str
+    icon: str
+
+class MultiAgentCommandResponse(BaseModel):
+    orchestrator_summary: str
+    consensus_threat_level: str
+    agents: List[AgentStatus]
+    reasoning_traces: List[str]
+
+class WhatIfRequest(BaseModel):
+    outdoor_aqi: int = 428
+    window_sealing: str = "Moderate" # "Poor (Visible Gaps)", "Moderate", "Tight (Double Glazed)"
+    cooking_style: str = "Open Frying / Gas" # "Open Frying / Gas", "Induction with Closed Doors"
+    has_diy_purifier: bool = True
+    delay_commute_hours: float = 0.0 # 0.0 to 3.0 hours delay past inversion peak
+    use_n95: bool = True
+    active_burning_nearby: bool = False
+
+class WhatIfResponse(BaseModel):
+    baseline_indoor_pm25: float
+    simulated_indoor_pm25: float
+    indoor_reduction_pct: float
+    daily_inhaled_ug_avoided: float
+    cigarettes_saved_daily: float
+    hazard_level_before: str
+    hazard_level_after: str
+    action_feedback: List[str]
+
+class RouteOption(BaseModel):
+    id: str
+    name: str
+    transit_type: str # "Highway", "Tree Canopy Sub-Arterial", "Metro / Clean Rail"
+    distance_km: float
+    duration_mins: int
+    average_pm25: float
+    inhaled_pm25_ug: float
+    co2_kg: float
+    exposure_tier: str # "High Exposure Risk", "Moderate Exposure", "Shielded / Minimal"
+    n95_required: bool
+
+class RouteNavigationResponse(BaseModel):
+    origin: str
+    destination: str
+    outdoor_ambient_aqi: int
+    routes: List[RouteOption]
+    recommended_route_id: str
+    cleanest_route_savings_ug: float
+    transit_advisory: str
+
+class DigitalTwinRequest(BaseModel):
+    room_length_ft: float = 16.0
+    room_width_ft: float = 14.0
+    ceiling_height_ft: float = 9.5
+    outdoor_aqi: int = 428
+    sealing_quality: str = "Moderate"
+    purifier_cadr: float = 380.0
+    purifier_running: bool = True
+
+class TrajectoryPoint(BaseModel):
+    minute: int
+    indoor_pm25: float
+    cleanliness_pct: float
+
+class DigitalTwinResponse(BaseModel):
+    room_volume_cuft: float
+    initial_indoor_pm25: float
+    current_indoor_pm25: float
+    steady_state_pm25: float
+    ach_achieved: float
+    minutes_to_clean: int
+    trajectory: List[TrajectoryPoint]
+    air_quality_verdict: str
+
+class HindiVoiceRequest(BaseModel):
+    query_text: str
+    current_aqi: int = 428
+    household_city: str = "Delhi-NCR"
+
+class HindiVoiceResponse(BaseModel):
+    hindi_reply: str
+    english_translation: str
+    suggested_actions_hindi: List[str]
+    tts_text_hindi: str

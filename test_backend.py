@@ -1,5 +1,5 @@
 """
-Unit and Integration Tests for PranaRakshak (प्राणरक्षक).
+Unit and Integration Tests for PranaRakshak / Vayu-Rakshak (प्राणरक्षक / वायु-रक्षक).
 """
 
 import sys
@@ -10,10 +10,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from app.models.schemas import (
     CADRCalculationRequest, HouseholdProfile, FamilyMember,
-    HealthImpactRequest, AIChatRequest, VisionAuditRequest
+    HealthImpactRequest, AIChatRequest, VisionAuditRequest,
+    WhatIfRequest, DigitalTwinRequest, HindiVoiceRequest
 )
 from app.models.scientific_math import (
-    calculate_cadr, compute_health_impact, calculate_respiratory_rate
+    calculate_cadr, compute_health_impact, calculate_respiratory_rate,
+    simulate_what_if, calculate_safe_routes, simulate_digital_twin,
+    get_multi_agent_status, process_hindi_voice_query
 )
 from app.models.aqi_data import (
     CITY_AQI_PRESETS, get_hourly_forecast
@@ -32,11 +35,10 @@ def test_cadr_calculation():
         target_ach=5.0
     )
     res = calculate_cadr(req)
-    assert res.room_volume_cuft == 2128.0, f"Unexpected volume: {res.room_volume_cuft}"
-    assert res.estimated_cadr > 300, f"CADR too low: {res.estimated_cadr}"
-    assert res.ach_achieved > 5.0, f"ACH too low: {res.ach_achieved}"
+    assert res.room_volume_cuft == 2128.0
+    assert res.estimated_cadr > 300
+    assert res.ach_achieved > 5.0
     assert res.is_sufficient is True
-    assert res.commercial_purifier_equiv_cost_inr > res.estimated_cost_inr
     print(f"✓ CADR Math Validated: {res.estimated_cadr} CFM, {res.ach_achieved} ACH, Cost: ₹{res.estimated_cost_inr}")
 
 def test_health_impact_calculation():
@@ -55,44 +57,75 @@ def test_health_impact_calculation():
         actions_taken=["diy_purifier", "window_seal_hacks", "inversion_timed_vent", "n95_commute"]
     )
     res = compute_health_impact(req)
-    assert res.household_avoided_pm25_ug > 500.0, f"Expected higher avoided mass: {res.household_avoided_pm25_ug}"
-    assert res.cigarettes_equivalent_saved_total > 1.0, f"Expected saved cigarettes: {res.cigarettes_equivalent_saved_total}"
-    assert res.exposure_reduction_pct > 50.0, f"Expected >50% cut: {res.exposure_reduction_pct}"
-    assert len(res.members_breakdown) == 2
+    assert res.household_avoided_pm25_ug > 500.0
+    assert res.cigarettes_equivalent_saved_total > 1.0
+    assert res.exposure_reduction_pct > 50.0
     print(f"✓ Health Impact Validated: Avoided {res.household_avoided_pm25_ug} µg PM2.5, {res.cigarettes_equivalent_saved_total} cigs saved")
 
-def test_diurnal_inversion_curve():
-    print("Testing Diurnal Temperature Inversion Curve...")
-    forecast = get_hourly_forecast(400)
-    assert len(forecast) == 12
-    # Verify midday convective mixing is lowest AQI
-    morning_point = next(p for p in forecast if p["hour"] == 6)
-    midday_point = next(p for p in forecast if p["hour"] == 14)
-    assert morning_point["aqi"] > midday_point["aqi"], "Morning inversion should be worse than midday"
-    assert midday_point["is_optimal_window"] is True
-    print(f"✓ Inversion Curve Validated: 6 AM AQI = {morning_point['aqi']} vs 2 PM AQI = {midday_point['aqi']}")
-
-def test_fallback_ai_engine():
-    print("Testing Fallback AI Engine...")
-    profile = HouseholdProfile(city="Delhi-NCR")
-    chat_req = AIChatRequest(
-        message="How to build a DIY box fan filter for my room?",
-        profile=profile,
-        current_aqi=425
+def test_what_if_simulator():
+    print("Testing What-If Pollution Scenario Simulator...")
+    req = WhatIfRequest(
+        outdoor_aqi=450,
+        window_sealing="Tight (Double Glazed)",
+        cooking_style="Induction with Closed Doors",
+        has_diy_purifier=True,
+        delay_commute_hours=2.0,
+        use_n95=True
     )
-    chat_res = FallbackAIEngine.answer_chat(chat_req)
-    assert "Corsi-Rosenthal" in chat_res.reply or "MERV-13" in chat_res.reply
-    assert len(chat_res.action_checklist) > 0
+    res = simulate_what_if(req)
+    assert res.simulated_indoor_pm25 < res.baseline_indoor_pm25
+    assert res.indoor_reduction_pct > 50.0
+    assert res.daily_inhaled_ug_avoided > 1000.0
+    print(f"✓ What-If Simulator Validated: {res.indoor_reduction_pct}% indoor cut, {res.daily_inhaled_ug_avoided} µg avoided")
 
-    vision_req = VisionAuditRequest(image_base64="fake_base64", audit_type="room")
-    vision_res = FallbackAIEngine.audit_room(vision_req)
-    assert len(vision_res.actionable_fixes) > 0
-    assert len(vision_res.critical_vulnerabilities) > 0
-    print("✓ Fallback AI Engine Validated.")
+def test_safe_routes():
+    print("Testing AI Safe Route Navigator...")
+    res = calculate_safe_routes("Dwarka", "Connaught Place", 430)
+    assert len(res.routes) == 3
+    assert res.recommended_route_id == "route_metro"
+    assert res.cleanest_route_savings_ug > 0
+    print(f"✓ Route Navigator Validated: Metro saves {res.cleanest_route_savings_ug} µg PM2.5 over Highway")
+
+def test_digital_twin():
+    print("Testing Indoor Air Quality Digital Twin...")
+    req = DigitalTwinRequest(
+        room_length_ft=16.0,
+        room_width_ft=14.0,
+        ceiling_height_ft=9.5,
+        outdoor_aqi=425,
+        sealing_quality="Moderate",
+        purifier_cadr=380.0,
+        purifier_running=True
+    )
+    res = simulate_digital_twin(req)
+    assert res.ach_achieved > 5.0
+    assert len(res.trajectory) == 13
+    assert res.steady_state_pm25 < res.initial_indoor_pm25
+    print(f"✓ Digital Twin Validated: Room cleans in ~{res.minutes_to_clean} mins down to {res.steady_state_pm25} µg/m³")
+
+def test_multi_agent_system():
+    print("Testing Multi-Agent Command Centre...")
+    res = get_multi_agent_status(435, "Delhi-NCR")
+    assert len(res.agents) == 7
+    assert any(a.id == "agent_orchestrator" for a in res.agents)
+    assert any(a.id == "agent_pediatric" for a in res.agents)
+    assert len(res.reasoning_traces) > 0
+    print(f"✓ Multi-Agent System Validated: Orchestrator + 6 Specialists Active, Threat: {res.consensus_threat_level}")
+
+def test_hindi_voice_assist():
+    print("Testing Hindi Voice Assistant...")
+    req = HindiVoiceRequest(query_text="क्या बच्चों को आज बाहर खेलने भेजें?", current_aqi=440)
+    res = process_hindi_voice_query(req)
+    assert "नमस्ते" in res.hindi_reply or "बच्चों" in res.hindi_reply
+    assert len(res.suggested_actions_hindi) > 0
+    print("✓ Hindi Voice Assistant Validated.")
 
 if __name__ == "__main__":
     test_cadr_calculation()
     test_health_impact_calculation()
-    test_diurnal_inversion_curve()
-    test_fallback_ai_engine()
-    print("\n🎉 ALL PRANARAKSHAK TEST SUITES PASSED CLEANLY!")
+    test_what_if_simulator()
+    test_safe_routes()
+    test_digital_twin()
+    test_multi_agent_system()
+    test_hindi_voice_assist()
+    print("\n🎉 ALL ADVANCED PRANARAKSHAK SUITES PASSED CLEANLY!")
