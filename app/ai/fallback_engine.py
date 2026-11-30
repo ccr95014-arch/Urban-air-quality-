@@ -178,17 +178,37 @@ def _build_default_shield(aqi: int, emergency: str) -> tuple[str, list[str], str
     return reply, checklist, scientific, followups
 
 
-def _resolve_topic_handler(query: str):
+TOPIC_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("pediatric", ("baby", "infant", "child", "school", "kid")),
+    ("diy", ("diy", "purifier", "filter", "box fan", "cadr", "cheap", "cost")),
+    ("kitchen", ("cooking", "kitchen", "ventilation", "exhaust", "fry", "roti")),
+    ("ventilation", ("window", "air out", "ventilate", "fresh air", "inversion", "time")),
+)
+
+
+def _matches_any_keyword(text: str, keywords: tuple[str, ...]) -> bool:
+    """Checks whether any keyword substring appears within the target text."""
+    for kw in keywords:
+        if kw in text:
+            return True
+    return False
+
+
+def _resolve_topic_handler(query: str) -> str:
     """Maps query keywords to specialized domain knowledge handlers."""
-    if any(w in query for w in ["baby", "infant", "child", "school", "kid"]):
-        return "pediatric"
-    if any(w in query for w in ["diy", "purifier", "filter", "box fan", "cadr", "cheap", "cost"]):
-        return "diy"
-    if any(w in query for w in ["cooking", "kitchen", "ventilation", "exhaust", "fry", "roti"]):
-        return "kitchen"
-    if any(w in query for w in ["window", "air out", "ventilate", "fresh air", "inversion", "time"]):
-        return "ventilation"
+    for topic, kw_tuple in TOPIC_KEYWORDS:
+        if _matches_any_keyword(query, kw_tuple):
+            return topic
     return "default"
+
+
+HANDLERS = {
+    "pediatric": _build_pediatric_shield,
+    "diy": lambda aqi, em: _build_diy_purifier_guide(),
+    "kitchen": lambda aqi, em: _build_kitchen_protocol(),
+    "ventilation": lambda aqi, em: _build_ventilation_strategy(aqi),
+    "default": _build_default_shield,
+}
 
 
 class FallbackAIEngine:
@@ -204,16 +224,8 @@ class FallbackAIEngine:
         emergency = _classify_emergency_level(aqi)
         topic = _resolve_topic_handler(query)
 
-        if topic == "pediatric":
-            reply, checklist, scientific, followups = _build_pediatric_shield(aqi, emergency)
-        elif topic == "diy":
-            reply, checklist, scientific, followups = _build_diy_purifier_guide()
-        elif topic == "kitchen":
-            reply, checklist, scientific, followups = _build_kitchen_protocol()
-        elif topic == "ventilation":
-            reply, checklist, scientific, followups = _build_ventilation_strategy(aqi)
-        else:
-            reply, checklist, scientific, followups = _build_default_shield(aqi, emergency)
+        builder = HANDLERS.get(topic, HANDLERS["default"])
+        reply, checklist, scientific, followups = builder(aqi, emergency)
 
         return AIChatResponse(
             reply=reply,

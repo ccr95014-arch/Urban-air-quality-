@@ -141,19 +141,21 @@ def calculate_respiratory_rate(age: int) -> float:
     return 0.65
 
 
+AQI_BREAKPOINTS: tuple[tuple[int, float, int, float, float], ...] = (
+    (50, 0.0, 0, 12.0, 50.0),
+    (100, 12.1, 51, 23.3, 49.0),
+    (200, 35.5, 101, 115.0, 99.0),
+    (300, 150.5, 201, 100.0, 99.0),
+    (400, 250.5, 301, 100.0, 99.0),
+)
+
+
 def aqi_to_pm25(aqi: int) -> float:
     """Converts regulatory Indian National AQI into ambient PM2.5 mass concentration (µg/m³)."""
     clamped_aqi = max(0, aqi)
-    if clamped_aqi <= 50:
-        return clamped_aqi * (12.0 / 50.0)
-    if clamped_aqi <= 100:
-        return 12.1 + (clamped_aqi - 51) * (23.3 / 49.0)
-    if clamped_aqi <= 200:
-        return 35.5 + (clamped_aqi - 101) * (115.0 / 99.0)
-    if clamped_aqi <= 300:
-        return 150.5 + (clamped_aqi - 201) * (100.0 / 99.0)
-    if clamped_aqi <= 400:
-        return 250.5 + (clamped_aqi - 301) * (100.0 / 99.0)
+    for upper, base, offset, num, den in AQI_BREAKPOINTS:
+        if clamped_aqi <= upper:
+            return base + (clamped_aqi - offset) * (num / den)
     return 350.5 + (clamped_aqi - 401) * (150.0 / 99.0)
 
 
@@ -239,41 +241,62 @@ def _evaluate_hazard_levels(aqi: int, exposure_pct: float) -> tuple[str, str]:
     return before, after
 
 
-def compute_health_impact(req: HealthImpactRequest) -> HealthImpactResponse:
-    """Calculates household respiratory particulate dosimetry, cigarettes saved, and CO2 reduction."""
-    profile = req.profile
-    aqi = profile.aqi_override if profile.aqi_override else req.current_aqi
-    pm25_conc = aqi_to_pm25(aqi)
+def _get_baseline_indoor_factor(sealing: str) -> float:
+    """Returns baseline infiltration multiplier based on dwelling window sealing."""
+    return POOR_SEALING_FACTOR if sealing == "Poor (Visible Gaps)" else MODERATE_SEALING_FACTOR
 
-    combined_mitigation = _calculate_combined_mitigation(req.actions_taken)
-    baseline_indoor_factor = (
-        POOR_SEALING_FACTOR if profile.window_sealing == "Poor (Visible Gaps)" else MODERATE_SEALING_FACTOR
+
+def _build_health_takeaway_text(total_avoided_ug: float, total_cigs_saved: float, co2_kg: float) -> str:
+    """Formats clinical and ecological impact summary string."""
+    return (
+        f"Your household prevented an estimated {round(total_avoided_ug, 0):,.0f} µg of PM2.5 from entering family lungs today, "
+        f"equivalent to saving your family from smoking {total_cigs_saved} toxic cigarettes. "
+        f"Your sustainable commute and heating choices also avoided {co2_kg} kg of CO2 emissions!"
     )
-    mitigated_indoor_factor = baseline_indoor_factor * (1.0 - combined_mitigation)
-    outdoor_mask_factor = 0.30 if "n95_commute" in req.actions_taken else 1.0
 
-    members_breakdown = [
+
+def _calculate_outdoor_mask_factor(actions_taken: list[str]) -> float:
+    """Returns inhaled particulate transmission factor for transit commute."""
+    return 0.30 if "n95_commute" in actions_taken else 1.0
+
+
+def _build_members_breakdown(
+    members: list, pm25_conc: float, baseline_factor: float, mitigated_factor: float, mask_factor: float
+) -> list[MemberImpact]:
+    """Generates per-member respiratory dosimetry and avoided toxic mass."""
+    return [
         _calculate_member_dosimetry(
             member=m,
             pm25_conc=pm25_conc,
-            baseline_indoor_factor=baseline_indoor_factor,
-            mitigated_indoor_factor=mitigated_indoor_factor,
-            outdoor_mask_factor=outdoor_mask_factor,
+            baseline_indoor_factor=baseline_factor,
+            mitigated_indoor_factor=mitigated_factor,
+            outdoor_mask_factor=mask_factor,
         )
-        for m in profile.members
+        for m in members
     ]
+
+
+def compute_health_impact(req: HealthImpactRequest) -> HealthImpactResponse:
+    """Calculates household respiratory particulate dosimetry, cigarettes saved, and CO2 reduction."""
+    profile = req.profile
+    aqi = profile.aqi_override or req.current_aqi
+    pm25_conc = aqi_to_pm25(aqi)
+
+    combined_mitigation = _calculate_combined_mitigation(req.actions_taken)
+    baseline_indoor_factor = _get_baseline_indoor_factor(profile.window_sealing)
+    mitigated_indoor_factor = baseline_indoor_factor * (1.0 - combined_mitigation)
+    outdoor_mask_factor = _calculate_outdoor_mask_factor(req.actions_taken)
+
+    members_breakdown = _build_members_breakdown(
+        profile.members, pm25_conc, baseline_indoor_factor, mitigated_indoor_factor, outdoor_mask_factor
+    )
 
     total_avoided_ug = sum(m.avoided_inhaled_ug for m in members_breakdown)
     total_cigs_saved = round(sum(m.cigarettes_equivalent_avoided for m in members_breakdown), 1)
     co2_kg = _calculate_carbon_avoidance(req.actions_taken)
     exposure_pct = round(min(88.0, combined_mitigation * 100), 1)
     hazard_before, hazard_after = _evaluate_hazard_levels(aqi, exposure_pct)
-
-    takeaway = (
-        f"Your household prevented an estimated {round(total_avoided_ug, 0):,.0f} µg of PM2.5 from entering family lungs today, "
-        f"equivalent to saving your family from smoking {total_cigs_saved} toxic cigarettes. "
-        f"Your sustainable commute and heating choices also avoided {co2_kg} kg of CO2 emissions!"
-    )
+    takeaway = _build_health_takeaway_text(total_avoided_ug, total_cigs_saved, co2_kg)
 
     return HealthImpactResponse(
         household_avoided_pm25_ug=round(total_avoided_ug, 1),
@@ -313,6 +336,25 @@ def _generate_what_if_feedback(req: WhatIfRequest) -> list[str]:
     return feedback
 
 
+def _calculate_commute_exposure_multiplier(delay_hours: float, use_n95: bool) -> float:
+    """Calculates compounding transit exposure mitigation multiplier."""
+    factor = 1.0
+    if delay_hours >= 1.5:
+        factor *= 0.65
+    if use_n95:
+        factor *= 0.28
+    return factor
+
+
+def _calculate_simulated_indoor_pm25(outdoor_pm25: float, sealing: str, cooking: str, has_purifier: bool) -> float:
+    """Computes steady-state indoor particulate level under intervention variables."""
+    indoor = max(0.0, outdoor_pm25 * _calculate_scenario_sealing_factor(sealing))
+    indoor += 10.0 if "Induction" in cooking else 75.0
+    if has_purifier:
+        indoor *= 0.28
+    return indoor
+
+
 def simulate_what_if(req: WhatIfRequest) -> WhatIfResponse:
     """Simulates particulate mass avoidance and risk reduction under parameterized lifestyle interventions."""
     outdoor_pm25 = aqi_to_pm25(req.outdoor_aqi) + (95.0 if req.active_burning_nearby else 0.0)
@@ -320,16 +362,10 @@ def simulate_what_if(req: WhatIfRequest) -> WhatIfResponse:
     base_indoor = max(1.0, outdoor_pm25 * 0.72 + 85.0)
     base_daily_inhaled = 24.0 * DEFAULT_MINUTE_VENTILATION_M3_HR * base_indoor
 
-    sim_indoor = max(0.0, outdoor_pm25 * _calculate_scenario_sealing_factor(req.window_sealing))
-    sim_indoor += 10.0 if "Induction" in req.cooking_style else 75.0
-    if req.has_diy_purifier:
-        sim_indoor *= 0.28
-
-    commute_factor = 1.0
-    if req.delay_commute_hours >= 1.5:
-        commute_factor *= 0.65
-    if req.use_n95:
-        commute_factor *= 0.28
+    sim_indoor = _calculate_simulated_indoor_pm25(
+        outdoor_pm25, req.window_sealing, req.cooking_style, req.has_diy_purifier
+    )
+    commute_factor = _calculate_commute_exposure_multiplier(req.delay_commute_hours, req.use_n95)
 
     sim_daily_inhaled = (21.0 * DEFAULT_MINUTE_VENTILATION_M3_HR * sim_indoor) + (
         3.0 * DEFAULT_MINUTE_VENTILATION_M3_HR * outdoor_pm25 * commute_factor
@@ -439,6 +475,24 @@ def _calculate_infiltration_ach(sealing: str) -> float:
     return 1.8
 
 
+def _compute_trajectory_step(
+    minute: int, steady_state: float, initial_pm25: float, ach: float
+) -> tuple[TrajectoryPoint, bool]:
+    """Calculates clearance point at given minute timestep and checks safe threshold."""
+    c_t = steady_state + (initial_pm25 - steady_state) * math.exp(-ach * (minute / 60.0))
+    c_t = round(max(10.0, c_t), 1)
+    clean_pct = round(max(0.0, min(100.0, (1.0 - (c_t / initial_pm25)) * 100)), 1)
+    is_safe = c_t <= 35.0
+    return TrajectoryPoint(minute=minute, indoor_pm25=c_t, cleanliness_pct=clean_pct), is_safe
+
+
+def _resolve_minutes_to_clean(cleaned_flag: bool, minutes: int, purifier_ach: float) -> int:
+    """Returns minutes to reach WHO safe threshold or fallback estimate."""
+    if cleaned_flag:
+        return minutes
+    return 45 if purifier_ach >= 4.0 else 90
+
+
 def _compute_trajectory(
     steady_state: float, initial_pm25: float, total_effective_ach: float, purifier_ach: float
 ) -> tuple[list[TrajectoryPoint], int]:
@@ -448,20 +502,20 @@ def _compute_trajectory(
     cleaned_flag = False
 
     for m in range(0, 65, 5):
-        # Exponential clearance model: C(t) = C_ss + (C_0 - C_ss) * exp(-ACH * t/60)
-        c_t = steady_state + (initial_pm25 - steady_state) * math.exp(-total_effective_ach * (m / 60.0))
-        c_t = round(max(10.0, c_t), 1)
-        clean_pct = round(max(0.0, min(100.0, (1.0 - (c_t / initial_pm25)) * 100)), 1)
-        trajectory.append(TrajectoryPoint(minute=m, indoor_pm25=c_t, cleanliness_pct=clean_pct))
-
-        if c_t <= 35.0 and not cleaned_flag:
+        pt, is_safe = _compute_trajectory_step(m, steady_state, initial_pm25, total_effective_ach)
+        trajectory.append(pt)
+        if is_safe and not cleaned_flag:
             minutes_to_clean = m
             cleaned_flag = True
 
-    if not cleaned_flag:
-        minutes_to_clean = 45 if purifier_ach >= 4.0 else 90
+    resolved_minutes = _resolve_minutes_to_clean(cleaned_flag, minutes_to_clean, purifier_ach)
+    return trajectory, resolved_minutes
 
-    return trajectory, minutes_to_clean
+
+def _compute_initial_indoor_pm25(outdoor_pm25: float, infil_ach: float) -> float:
+    """Estimates unmitigated ambient particulate equilibrium within the room."""
+    factor = 0.55 if infil_ach < 1.0 else 0.75
+    return round(max(5.0, outdoor_pm25 * factor), 1)
 
 
 def simulate_digital_twin(req: DigitalTwinRequest) -> DigitalTwinResponse:
@@ -470,7 +524,7 @@ def simulate_digital_twin(req: DigitalTwinRequest) -> DigitalTwinResponse:
     outdoor_pm25 = max(5.0, aqi_to_pm25(req.outdoor_aqi))
 
     infil_ach = _calculate_infiltration_ach(req.sealing_quality)
-    initial_pm25 = round(max(5.0, outdoor_pm25 * (0.55 if infil_ach < 1.0 else 0.75)), 1)
+    initial_pm25 = _compute_initial_indoor_pm25(outdoor_pm25, infil_ach)
 
     cadr = req.purifier_cadr if req.purifier_running else 0.0
     purifier_ach = (cadr * 60.0) / volume if volume > 0 else 0.0

@@ -90,27 +90,30 @@ def _assemble_chat_contents(req: AIChatRequest) -> list:
     return contents
 
 
+def _try_model_generation(client, model_name: str, contents: list, config) -> str | None:
+    """Attempts content generation on a single candidate model."""
+    try:
+        res = client.models.generate_content(model=model_name, contents=contents, config=config)
+        if res and res.text:
+            return res.text
+    except Exception as model_err:
+        logger.debug(f"Model {model_name} failed: {model_err}")
+    return None
+
+
 def _invoke_gemini_models(client, contents: list, system_prompt: str, temp: float, max_tokens: int) -> str | None:
     """Executes multi-model cascade, returning first successful text output."""
     from google.genai import types
 
-    config = (
-        types.GenerateContentConfig(
-            system_instruction=system_prompt,
-            temperature=temp,
-            max_output_tokens=max_tokens,
-        )
-        if system_prompt
-        else types.GenerateContentConfig(temperature=temp, max_output_tokens=max_tokens)
-    )
+    cfg_kwargs = {"temperature": temp, "max_output_tokens": max_tokens}
+    if system_prompt:
+        cfg_kwargs["system_instruction"] = system_prompt
+    config = types.GenerateContentConfig(**cfg_kwargs)
 
     for model_name in GEMINI_MODELS:
-        try:
-            res = client.models.generate_content(model=model_name, contents=contents, config=config)
-            if res and res.text:
-                return res.text
-        except Exception as model_err:
-            logger.debug(f"Model {model_name} failed: {model_err}")
+        text = _try_model_generation(client, model_name, contents, config)
+        if text:
+            return text
     return None
 
 
@@ -177,6 +180,14 @@ def _filter_actionable_fixes(lines: list[str]) -> list[str]:
     return fixes
 
 
+def _build_vision_prompt(req: VisionAuditRequest) -> str:
+    """Composes audit prompt with optional user notes."""
+    base = VISION_SMOG_AUDIT_PROMPT if req.audit_type == "smog" else VISION_ROOM_AUDIT_PROMPT
+    if req.room_notes:
+        return f"{base}\nUser Room Notes / Context: {req.room_notes}"
+    return base
+
+
 def _build_vision_response(audit_type: str, text: str) -> VisionAuditResponse:
     """Structures raw vision text into strongly-typed VisionAuditResponse."""
     lines = _extract_vision_lines(text)
@@ -198,6 +209,16 @@ def _build_vision_response(audit_type: str, text: str) -> VisionAuditResponse:
             "Rolled damp cotton towels at door bases as zero-cost draft stoppers",
         ],
     )
+
+
+def _execute_vision_inference(client, req: VisionAuditRequest) -> VisionAuditResponse | None:
+    """Performs model inference and formatting on valid image payload."""
+    pil_img = _decode_image_payload(req.image_base64)
+    if pil_img is None:
+        return None
+    prompt = _build_vision_prompt(req)
+    text = _invoke_gemini_models(client, [pil_img, prompt], "", VISION_TEMPERATURE, VISION_MAX_TOKENS)
+    return _build_vision_response(req.audit_type, text) if text else None
 
 
 class GeminiClient:
@@ -248,17 +269,9 @@ class GeminiClient:
             return FallbackAIEngine.audit_room(req)
 
         try:
-            pil_img = _decode_image_payload(req.image_base64)
-            if pil_img is None:
-                return FallbackAIEngine.audit_room(req)
-
-            prompt = VISION_SMOG_AUDIT_PROMPT if req.audit_type == "smog" else VISION_ROOM_AUDIT_PROMPT
-            if req.room_notes:
-                prompt += f"\nUser Room Notes / Context: {req.room_notes}"
-
-            text = _invoke_gemini_models(self._client, [pil_img, prompt], "", VISION_TEMPERATURE, VISION_MAX_TOKENS)
-            if text:
-                return _build_vision_response(req.audit_type, text)
+            res = _execute_vision_inference(self._client, req)
+            if res is not None:
+                return res
         except Exception as e:
             logger.error(f"Gemini Vision API error: {e}. Falling back to domain engine.")
 

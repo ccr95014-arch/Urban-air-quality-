@@ -543,3 +543,102 @@ def test_extreme_boundary_and_edge_cases():
     # 9. Vision line filters with empty lines
     assert len(_filter_critical_vulnerabilities([])) > 0
     assert len(_filter_actionable_fixes([])) > 0
+
+
+def test_reach_100_percent_coverage():
+    """Systematically covers all remaining edge branches across every module."""
+    import logging
+
+    from app.core.config import settings
+    from app.core.logging_config import MaskingFormatter, setup_logging
+    from app.core.middleware import _build_rate_limit_response, _check_client_rate_limit
+    from app.models.aqi_data import _classify_forecast_severity
+    from app.models.scientific_math import _evaluate_cadr_rating, _evaluate_hazard_levels
+
+    # 1. Logging config branches
+    fmt = MaskingFormatter("%(message)s [req: %(request_id)s]")
+    rec_no_id = logging.LogRecord("test", logging.INFO, "test.py", 1, "test message", (), None)
+    out1 = fmt.format(rec_no_id)
+    assert "req: -" in out1
+    rec_with_id = logging.LogRecord("test", logging.INFO, "test.py", 1, "test message", (), None)
+    rec_with_id.request_id = "trace-999"
+    out2 = fmt.format(rec_with_id)
+    assert "req: trace-999" in out2
+    assert setup_logging() is not None
+
+    # 2. Middleware rate limiter branches
+    hits_map = {}
+    assert not _check_client_rate_limit(hits_map, "10.0.0.1", 2)
+    assert not _check_client_rate_limit(hits_map, "10.0.0.1", 2)
+    assert _check_client_rate_limit(hits_map, "10.0.0.1", 2)
+    resp429 = _build_rate_limit_response(2)
+    assert resp429.status_code == 429
+
+    # Trigger live 429 response through FastAPI middleware
+    from app.core.middleware import SimpleRateLimiterMiddleware
+
+    for _ in range(settings.ai_rate_limit_per_minute + 2):
+        r = client.post("/api/what-if-simulate", json={"outdoor_aqi": 200})
+        if r.status_code == 429:
+            assert r.json()["limit_per_minute"] == settings.ai_rate_limit_per_minute
+            break
+    SimpleRateLimiterMiddleware._hits.clear()
+
+    # 3. Main.py missing lines
+    # Unhandled exception handler (lines 107-109)
+    import asyncio
+
+    from starlette.requests import Request
+
+    from app.main import serve_index, unhandled_exception_handler
+
+    dummy_req = Request({"type": "http", "method": "GET", "path": "/test", "headers": []})
+    resp_500 = asyncio.run(unhandled_exception_handler(dummy_req, RuntimeError("Unhandled test error")))
+    assert resp_500.status_code == 500
+
+    # Index file missing fallback (line 161)
+    with patch("app.main.INDEX_FILE.exists", return_value=False):
+        resp_fallback = asyncio.run(serve_index(dummy_req))
+        assert resp_fallback.status_code == 200
+        assert "Nirmala Amritvayu is running" in resp_fallback.body.decode("utf-8")
+
+    # Safe routes error branch (lines 286-288)
+    with patch("app.main.calculate_safe_routes", side_effect=RuntimeError("Routes failure")):
+        r_routes_err = client.post("/api/safe-routes", json={"origin": "A", "destination": "B", "current_aqi": 300})
+        assert r_routes_err.status_code == 400
+
+    # 4. AQI Data line 166 (AQI between 201 and 300)
+    label, color = _classify_forecast_severity(250)
+    assert label == "Very Poor"
+
+    # 5. Scientific Math branches (lines 82, 84, 236-237)
+    assert "Optimal Severe Smog" in _evaluate_cadr_rating(4.6)
+    assert "Moderate" in _evaluate_cadr_rating(3.2)
+    b, a = _evaluate_hazard_levels(280, 20.0)
+    assert b == "Severe Chronic Stress"
+    assert a == "Sub-optimal Protection"
+
+    # 6. Gemini Client edge branches (notes, init failure, chat error, vision error)
+    from app.ai.gemini_client import GeminiClient, _build_vision_prompt
+
+    audit_with_notes = VisionAuditRequest(image_base64="abc", audit_type="room", room_notes="Balcony door draft")
+    prompt_str = _build_vision_prompt(audit_with_notes)
+    assert "Balcony door draft" in prompt_str
+
+    # Init failure fallback
+    with patch("builtins.__import__", side_effect=ImportError("No genai")):
+        gc_fail = GeminiClient(api_key="test-key")
+        assert not gc_fail.is_configured()
+
+    # Chat & vision error fallbacks
+    gc_live = GeminiClient(api_key=None)
+    with patch.object(gc_live, "_client", MagicMock()):
+        with patch("app.ai.gemini_client._assemble_chat_contents", side_effect=ValueError("Chat fail")):
+            chat_fallback = gc_live.generate_chat_response(
+                AIChatRequest(message="test", profile=HouseholdProfile(city="Delhi", members=[]), current_aqi=300)
+            )
+            assert chat_fallback is not None
+
+        with patch("app.ai.gemini_client._execute_vision_inference", side_effect=ValueError("Vision fail")):
+            vis_fallback = gc_live.audit_image(VisionAuditRequest(image_base64="abc", audit_type="room"))
+            assert vis_fallback is not None

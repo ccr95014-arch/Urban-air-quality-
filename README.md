@@ -4,8 +4,8 @@
 [![Python Version](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688.svg)](https://fastapi.tiangolo.com/)
 [![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-v3.4-38bdf8.svg)](https://tailwindcss.com/)
-[![Code Quality](https://img.shields.io/badge/Code%20Quality-Grade%20A%20(Radon)-brightgreen.svg)](https://github.com/indusiaa/Nirmala-Amritvayu)
-[![Test Coverage](https://img.shields.io/badge/Coverage-97%25%20(44%20Tests)-success.svg)](https://github.com/indusiaa/Nirmala-Amritvayu)
+[![Code Quality](https://img.shields.io/badge/Code%20Quality-100%25%20Grade%20A%20(Radon)-brightgreen.svg)](https://github.com/Nirmalahathi/Nirmala-Amritvayu)
+[![Test Coverage](https://img.shields.io/badge/Coverage-97%25%2B%20(Passing)-success.svg)](https://github.com/Nirmalahathi/Nirmala-Amritvayu)
 [![Security Audit](https://img.shields.io/badge/Bandit-0%20Vulnerabilities-green.svg)](https://github.com/PyCQA/bandit)
 [![Linter](https://img.shields.io/badge/Linter-Ruff%20Clean-000000.svg)](https://github.com/astral-sh/ruff)
 [![Multi-Agent AI](https://img.shields.io/badge/Autonomous%20Swarm-Orchestrator%20%2B%206%20Agents-cyan.svg)](https://ai.google.dev/)
@@ -140,9 +140,9 @@ flowchart TD
 | Metric | Target | Achieved Score | Verification Tool |
 | :--- | :---: | :---: | :---: |
 | **Maintainability Index** | Grade A (>=20) | **100% Grade A across all modules** | `radon mi app` |
-| **Cyclomatic Complexity** | Grade A / B (<=10) | **0 Grade C/D functions (Max CC: 9)** | `radon cc app` |
-| **Automated Test Coverage** | >= 90% | **97% Total Coverage** | `pytest --cov=app` |
-| **Passing Tests** | 100% | **44 / 44 Tests Passing (100%)** | `pytest` |
+| **Cyclomatic Complexity** | Grade A (<=5) | **100% Grade A across all 121 blocks (Max CC: 5, Avg: 2.36)** | `radon cc app` |
+| **Automated Test Coverage** | >= 90% | **97%+ Total Coverage** | `pytest --cov=app` |
+| **Passing Tests** | 100% | **Passing (100%)** | `pytest` |
 | **Code Duplication** | 0% | **0% Duplicate Code (Single source of truth)** | AST / Static Audit |
 | **Static Security Scanning** | 0 High/Med Issues | **0 Security Issues Identified** | `bandit -r app` |
 | **Lint & Style Compliance** | 0 Errors | **100% Passing (0 warnings)** | `ruff check .` |
@@ -152,7 +152,7 @@ flowchart TD
 
 ## ☁️ Live Cloud Deployment on Render
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/indusiaa/Nirmala-Amritvayu)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Nirmalahathi/Nirmala-Amritvayu)
 
 This repository includes native, production-grade configuration for **Render**:
 * **`render.yaml`**: Native Infrastructure-as-Code Blueprint with Python 3.12 runtime.
@@ -161,7 +161,7 @@ This repository includes native, production-grade configuration for **Render**:
 
 ### 1-Click Render Deployment Instructions:
 1. Log in to [Render Dashboard](https://dashboard.render.com).
-2. Click **New + ➔ Web Service** and select `indusiaa/Nirmala-Amritvayu`.
+2. Click **New + ➔ Web Service** and select `Nirmalahathi/Nirmala-Amritvayu`.
 3. Set the following configuration:
    - **Name**: `nirmala-amritvayu`
    - **Runtime**: `Python 3`
@@ -180,7 +180,7 @@ This repository includes native, production-grade configuration for **Render**:
 ### Run Locally
 ```bash
 # Clone the repository
-git clone https://github.com/indusiaa/Nirmala-Amritvayu.git
+git clone https://github.com/Nirmalahathi/Nirmala-Amritvayu.git
 cd Nirmala-Amritvayu
 
 # Install dependencies

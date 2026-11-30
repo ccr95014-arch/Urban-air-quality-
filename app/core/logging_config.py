@@ -11,12 +11,10 @@ class MaskingFormatter(logging.Formatter):
     """Custom formatter that automatically sanitizes and formats log records."""
 
     def format(self, record: logging.LogRecord) -> str:
-        # Standard formatted output
-        formatted = super().format(record)
-        # Ensure request_id attribute exists
+        # Ensure request_id attribute exists before formatting
         if not hasattr(record, "request_id"):
             record.request_id = "-"
-        return formatted
+        return super().format(record)
 
 
 def setup_logging(level: int = logging.INFO) -> logging.Logger:

@@ -65,6 +65,40 @@ class SecurityAndCacheMiddleware(BaseHTTPMiddleware):
         return response
 
 
+RATE_LIMITED_ENDPOINTS: tuple[str, ...] = (
+    "/api/chat",
+    "/api/vision-audit",
+    "/api/what-if-simulate",
+    "/api/digital-twin-simulate",
+)
+
+
+def _check_client_rate_limit(hits: dict, ip: str, limit: int, window: float = 60.0) -> bool:
+    """Returns True if the client IP has exceeded the allowed request limit within window."""
+    now = time.time()
+    entry = hits.get(ip)
+    if not entry or (now - entry[0]) > window:
+        hits[ip] = (now, 1)
+        return False
+    window_start, count = entry
+    if count >= limit:
+        return True
+    hits[ip] = (window_start, count + 1)
+    return False
+
+
+def _build_rate_limit_response(limit: int) -> JSONResponse:
+    """Constructs standard RFC-compliant 429 Too Many Requests response."""
+    return JSONResponse(
+        status_code=429,
+        content={
+            "detail": "Too many requests. Please slow down and try again in a moment.",
+            "limit_per_minute": limit,
+        },
+        headers={"Retry-After": "30"},
+    )
+
+
 class SimpleRateLimiterMiddleware(BaseHTTPMiddleware):
     """
     Lightweight in-memory IP rate limiter protecting against brute-force and DoS attacks.
@@ -75,29 +109,12 @@ class SimpleRateLimiterMiddleware(BaseHTTPMiddleware):
     _hits: ClassVar[dict[str, tuple[float, int]]] = {}
 
     async def dispatch(self, request: Request, call_next):
-        # Only rate-limit write / expensive computational endpoints
         path = request.url.path
-        if path.startswith(("/api/chat", "/api/vision-audit", "/api/what-if-simulate", "/api/digital-twin-simulate")):
+        if path.startswith(RATE_LIMITED_ENDPOINTS):
             client_ip = request.client.host if request.client else "unknown"
-            now = time.time()
-            window_size = 60.0  # 1 minute window
             limit = settings.ai_rate_limit_per_minute
-
-            entry = self._hits.get(client_ip)
-            if not entry or (now - entry[0]) > window_size:
-                self._hits[client_ip] = (now, 1)
-            else:
-                window_start, count = entry
-                if count >= limit:
-                    logger.warning(f"Rate limit exceeded for client IP: {client_ip} on {path}")
-                    return JSONResponse(
-                        status_code=429,
-                        content={
-                            "detail": "Too many requests. Please slow down and try again in a moment.",
-                            "limit_per_minute": limit,
-                        },
-                        headers={"Retry-After": "30"},
-                    )
-                self._hits[client_ip] = (window_start, count + 1)
+            if _check_client_rate_limit(self._hits, client_ip, limit):
+                logger.warning(f"Rate limit exceeded for client IP: {client_ip} on {path}")
+                return _build_rate_limit_response(limit)
 
         return await call_next(request)
