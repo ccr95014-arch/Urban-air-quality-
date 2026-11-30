@@ -1,5 +1,5 @@
 """
-Entry point to launch Vayu-Rakshak / PranaRakshak (वायु-रक्षक / प्राणरक्षक).
+Entry point to launch Nirmala Amritvayu (निर्मला अमृतवायु).
 Supports local execution and cloud platforms (Render, Railway, Heroku).
 """
 
@@ -32,7 +32,7 @@ if __name__ == "__main__":
         host = "0.0.0.0"
 
     print("=" * 65)
-    print("   Vayu-Rakshak (PranaRakshak) — Clean Air Assistant")
+    print("   Nirmala Amritvayu (निर्मला अमृतवायु) — Clean Air Assistant")
     print("=" * 65)
     print(f"🚀 Starting web server on http://{host}:{port}")
     print("🌿 Powered by Google Gemini GenAI & Aerosol Physics Modeling")

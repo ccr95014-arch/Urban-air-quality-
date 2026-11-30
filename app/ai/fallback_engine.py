@@ -1,5 +1,5 @@
 """
-Intelligent Domain-Expert Fallback Engine for PranaRakshak.
+Intelligent Domain-Expert Fallback Engine for Nirmala Amritvayu.
 Provides high-fidelity, scientifically validated multi-agent reasoning,
 IAQ audits, and emergency smog responses when the Gemini API key is not configured or rate-limited.
 """
@@ -151,7 +151,7 @@ def _build_ventilation_strategy(aqi: int) -> tuple[str, list[str], str, list[str
 def _build_default_shield(aqi: int, emergency: str) -> tuple[str, list[str], str, list[str]]:
     """Generates comprehensive baseline air shield recommendations."""
     reply = (
-        f"**PranaRakshak Comprehensive Air Shield Advisory (AQI: {aqi} — {emergency})**\n\n"
+        f"**Nirmala Amritvayu Comprehensive Air Shield Advisory (AQI: {aqi} — {emergency})**\n\n"
         f"Living in severe winter smog requires an integrated, multi-layered defensive strategy for your household:\n\n"
         f"1. **Indoor Air Fortification**: Seal window and balcony door gaps using silicone weatherstripping foam or rolled damp cotton towels. Ensure continuous filtration in bedrooms.\n"
         f"2. **Eliminate Indoor Particulate Generation**: Ban incense sticks (agarbatti), mosquito coils, scented paraffin candles, and dry broom sweeping (which re-suspends settled PM10/PM2.5 into the breathing zone). Always use damp microfiber mops.\n"

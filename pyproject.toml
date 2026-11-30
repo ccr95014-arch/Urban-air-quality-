@@ -1,7 +1,7 @@
 [project]
-name = "vayu-rakshak"
-version = "2.1.0"
-description = "Enterprise AI-Powered Environmental Command Centre & Clean Air Assistant"
+name = "nirmala-amritvayu"
+version = "2.2.0"
+description = "Nirmala Amritvayu (निर्मला अमृतवायु) — Enterprise AI-Powered Environmental Command Centre & Clean Air Assistant"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

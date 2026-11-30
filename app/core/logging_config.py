@@ -1,5 +1,5 @@
 """
-Structured Application Logging for Vayu-Rakshak.
+Structured Application Logging for Nirmala Amritvayu.
 Enforces consistent log formats, correlation ID propagation, and masking of sensitive data.
 """
 
@@ -21,7 +21,7 @@ class MaskingFormatter(logging.Formatter):
 
 def setup_logging(level: int = logging.INFO) -> logging.Logger:
     """Configures structured enterprise logger for the application."""
-    logger = logging.getLogger("vayu_rakshak")
+    logger = logging.getLogger("nirmala_amritvayu")
     logger.setLevel(level)
 
     # Avoid duplicate handlers on re-initialization

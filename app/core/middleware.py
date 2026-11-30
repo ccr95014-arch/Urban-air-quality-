@@ -1,5 +1,5 @@
 """
-Enterprise Middleware Suite for Vayu-Rakshak.
+Enterprise Middleware Suite for Nirmala Amritvayu.
 Implements:
 1. Request ID / Correlation ID tracking
 2. Response latency tracking (X-Response-Time-Ms)

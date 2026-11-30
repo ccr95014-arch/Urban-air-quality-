@@ -1,5 +1,5 @@
 """
-Enterprise Integration & Quality Assurance Test Suite for Vayu-Rakshak.
+Enterprise Integration & Quality Assurance Test Suite for Nirmala Amritvayu.
 Covers:
 - System Health, Liveness, and Readiness probes
 - OWASP Security Headers & CORS validation

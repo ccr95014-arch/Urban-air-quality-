@@ -1,11 +1,11 @@
-# 🌬️ Vayu-Rakshak (वायु-रक्षक) — Multi-Agent AI Clean Air Command Centre
+# 🌬️ Nirmala Amritvayu (निर्मला अमृतवायु) — Multi-Agent AI Clean Air Command Centre
 ### *Autonomous Swarm Intelligence, Predictive Inversion Modeling & Family Respiratory Defense*
 
 [![Python Version](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688.svg)](https://fastapi.tiangolo.com/)
 [![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-v3.4-38bdf8.svg)](https://tailwindcss.com/)
-[![Code Quality](https://img.shields.io/badge/Code%20Quality-Grade%20A%20(Radon)-brightgreen.svg)](https://github.com/indusiaa/Vayu-Rakshak)
-[![Test Coverage](https://img.shields.io/badge/Coverage-97%25%20(44%20Tests)-success.svg)](https://github.com/indusiaa/Vayu-Rakshak)
+[![Code Quality](https://img.shields.io/badge/Code%20Quality-Grade%20A%20(Radon)-brightgreen.svg)](https://github.com/indusiaa/Nirmala-Amritvayu)
+[![Test Coverage](https://img.shields.io/badge/Coverage-97%25%20(44%20Tests)-success.svg)](https://github.com/indusiaa/Nirmala-Amritvayu)
 [![Security Audit](https://img.shields.io/badge/Bandit-0%20Vulnerabilities-green.svg)](https://github.com/PyCQA/bandit)
 [![Linter](https://img.shields.io/badge/Linter-Ruff%20Clean-000000.svg)](https://github.com/astral-sh/ruff)
 [![Multi-Agent AI](https://img.shields.io/badge/Autonomous%20Swarm-Orchestrator%20%2B%206%20Agents-cyan.svg)](https://ai.google.dev/)
@@ -17,7 +17,7 @@
 
 ## 📖 Executive Summary
 
-**Vayu-Rakshak (वायु-रक्षक)** is an enterprise-grade, high-performance **Multi-Agent AI Clean Air Command Centre** engineered to help urban households, schools, and communities navigate hazardous winter smog, thermal atmospheric temperature inversions, and toxic sub-micron ($\text{PM}_{2.5}$) particulate pollution.
+**Nirmala Amritvayu (निर्मला अमृतवायु)** is an enterprise-grade, high-performance **Multi-Agent AI Clean Air Command Centre** engineered to help urban households, schools, and communities navigate hazardous winter smog, thermal atmospheric temperature inversions, and toxic sub-micron ($\text{PM}_{2.5}$) particulate pollution.
 
 **Zero Static Numbers**: Every single metric—from minute alveolar microgram inhalation and Berkeley Earth cigarette equivalence to Corsi-Rosenthal CADR backflow reduction and 60-minute digital twin clearance trajectories—is dynamically modeled and computed in real time.
 
@@ -25,7 +25,7 @@
 
 ## 🏗️ Software Architecture & Design Principles
 
-Vayu-Rakshak follows strict **Clean Architecture**, **SOLID**, and **DRY** principles with complete decoupling between presentation, business logic, aerodynamic physics, and data ingestion:
+Nirmala Amritvayu follows strict **Clean Architecture**, **SOLID**, and **DRY** principles with complete decoupling between presentation, business logic, aerodynamic physics, and data ingestion:
 
 ```mermaid
 flowchart TD
@@ -53,7 +53,7 @@ flowchart TD
 ## 🌟 10 Core Innovations & Modules
 
 ### 1. 🤖 Multi-Agent AI Command Centre (Autonomous Swarm)
-- **Central Master Orchestrator (प्राण-समन्वयक)**: Coordinates cross-domain consensus across 6 specialized agents.
+- **Central Master Orchestrator (अमृत-समन्वयक)**: Coordinates cross-domain consensus across 6 specialized agents.
 - **Pediatric & Pulmonology Shield (बाल एवं श्वसन रक्षा)**: Alveolar protection and minute ventilation ($V_e$) calculations based on body mass and developmental lung age.
 - **IAQ Aerodynamics Engineer (वायु-यांत्रिकी विशेषज्ञ)**: CADR physics, Corsi-Rosenthal 4-filter geometry, and cardboard flow shroud backflow elimination (+22% CADR).
 - **Atmospheric Inversion Specialist (मौसम एवं व्युत्क्रमण विशेषज्ञ)**: Planetary boundary layer monitoring and diurnal nocturnal thermal inversion cycle tracking.
@@ -108,7 +108,7 @@ flowchart TD
 - **Subtask Deliverables**: Checkable subtask checklists per module with automatic task status propagation.
 - **Priority & Status Tags**: Color-coded badges for **Critical**, **High**, and **Medium** priorities, with status selection (**Completed**, **In Progress**, **Not Started**).
 - **Interactive Controls**: Instant filters (`All`, `Critical`, `High`, `Medium`, `In Progress`, `Completed`), live search bar, "Mark All Completed", and "Reset Progress" with modal confirmation.
-- **Full Persistence & Export**: Saves all states to browser `localStorage` (`vayu_rakshak_dev_tracker_v1`) and supports one-click Markdown/JSON report export.
+- **Full Persistence & Export**: Saves all states to browser `localStorage` (`nirmala_amritvayu_dev_tracker_v1`) and supports one-click Markdown/JSON report export.
 
 ---
 
@@ -152,7 +152,7 @@ flowchart TD
 
 ## ☁️ Live Cloud Deployment on Render
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/indusiaa/Vayu-Rakshak)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/indusiaa/Nirmala-Amritvayu)
 
 This repository includes native, production-grade configuration for **Render**:
 * **`render.yaml`**: Native Infrastructure-as-Code Blueprint with Python 3.12 runtime.
@@ -161,9 +161,9 @@ This repository includes native, production-grade configuration for **Render**:
 
 ### 1-Click Render Deployment Instructions:
 1. Log in to [Render Dashboard](https://dashboard.render.com).
-2. Click **New + ➔ Web Service** and select `indusiaa/Vayu-Rakshak`.
+2. Click **New + ➔ Web Service** and select `indusiaa/Nirmala-Amritvayu`.
 3. Set the following configuration:
-   - **Name**: `vayu-rakshak`
+   - **Name**: `nirmala-amritvayu`
    - **Runtime**: `Python 3`
    - **Build Command**: `pip install -r requirements.txt`
    - **Start Command**: `uvicorn main:app --host 0.0.0.0 --port $PORT`
@@ -180,8 +180,8 @@ This repository includes native, production-grade configuration for **Render**:
 ### Run Locally
 ```bash
 # Clone the repository
-git clone https://github.com/indusiaa/Vayu-Rakshak.git
-cd Vayu-Rakshak
+git clone https://github.com/indusiaa/Nirmala-Amritvayu.git
+cd Nirmala-Amritvayu
 
 # Install dependencies
 pip install -r requirements.txt
@@ -221,4 +221,4 @@ python -m radon mi app -s
 
 ## ⚕️ Medical & Physical Disclaimer
 
-Vayu-Rakshak provides evidence-based environmental health and aerosol physics guidance. It complements, but **does not replace**, prescribed medical treatments, asthma inhalers, or physician emergency triage.
+Nirmala Amritvayu provides evidence-based environmental health and aerosol physics guidance. It complements, but **does not replace**, prescribed medical treatments, asthma inhalers, or physician emergency triage.

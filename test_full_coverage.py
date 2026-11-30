@@ -1,5 +1,5 @@
 """
-Exhaustive Branch & Edge-Case Test Suite for Vayu-Rakshak.
+Exhaustive Branch & Edge-Case Test Suite for Nirmala Amritvayu.
 Designed to achieve >95% statement and branch test coverage across all internal modules:
 - app.ai.fallback_engine
 - app.ai.gemini_client
@@ -310,7 +310,7 @@ def test_process_hindi_voice_branches():
 
     # Branch 4: General
     r4 = process_hindi_voice_query(HindiVoiceRequest(query_text="aaj kya kare", current_aqi=250))
-    assert "वायु-रक्षक में आपका स्वागत है" in r4.hindi_reply
+    assert "निर्मला अमृतवायु में आपका स्वागत है" in r4.hindi_reply
 
 
 # =====================================================================

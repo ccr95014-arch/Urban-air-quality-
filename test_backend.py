@@ -1,5 +1,5 @@
 """
-Unit and Integration Tests for PranaRakshak / Vayu-Rakshak (प्राणरक्षक / वायु-रक्षक).
+Unit and Integration Tests for Nirmala Amritvayu (निर्मला अमृतवायु).
 """
 
 import sys
@@ -146,4 +146,4 @@ if __name__ == "__main__":
     test_digital_twin()
     test_multi_agent_system()
     test_hindi_voice_assist()
-    print("\n🎉 ALL ADVANCED PRANARAKSHAK SUITES PASSED CLEANLY!")
+    print("\n🎉 ALL ADVANCED NIRMALA AMRITVAYU SUITES PASSED CLEANLY!")

@@ -1,6 +1,6 @@
 """
 Comprehensive Security, Efficiency, Code Quality, and Accessibility Test Suite
-for Vayu-Rakshak (वायु-रक्षक) / PranaRakshak.
+for Nirmala Amritvayu (निर्मला अमृतवायु).
 """
 
 import unittest

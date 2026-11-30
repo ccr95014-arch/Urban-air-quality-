@@ -1,5 +1,5 @@
 """
-Gemini GenAI Client Wrapper for PranaRakshak.
+Gemini GenAI Client Wrapper for Nirmala Amritvayu.
 Supports:
 - Gemini 2.5 Flash / Gemini 2.0 Flash / Gemini 1.5 Flash models
 - Multimodal Vision Audits (room layout, window draft seals, outdoor smog visibility)

@@ -1,5 +1,5 @@
 """
-Enterprise Configuration Management for Vayu-Rakshak (प्राणरक्षक).
+Enterprise Configuration Management for Nirmala Amritvayu (निर्मला अमृतवायु).
 Centralizes environment variables, security policies, and performance settings.
 """
 
@@ -9,8 +9,8 @@ from pydantic import BaseModel, Field
 
 
 class Settings(BaseModel):
-    app_name: str = "Vayu-Rakshak (प्राणरक्षक)"
-    app_version: str = "2.1.0"
+    app_name: str = "Nirmala Amritvayu (निर्मला अमृतवायु)"
+    app_version: str = "2.2.0"
     app_description: str = (
         "Enterprise-grade GenAI-powered clean-air assistant helping families "
         "and communities navigate severe winter smog and urban air pollution."

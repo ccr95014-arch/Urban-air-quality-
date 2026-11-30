@@ -1,5 +1,5 @@
 """
-FastAPI Main Application for Vayu-Rakshak / PranaRakshak (वायु-रक्षक / प्राणरक्षक).
+FastAPI Main Application for Nirmala Amritvayu (निर्मला अमृतवायु).
 Enterprise Architecture with modular services, structured logging, OWASP security,
 resilient error handling, and high-performance physics modeling.
 """
@@ -155,10 +155,10 @@ async def readiness_probe():
 
 @app.get("/", response_class=HTMLResponse, tags=["Presentation"])
 async def serve_index(request: Request):
-    """Serves the main Vayu-Rakshak single-page application."""
+    """Serves the main Nirmala Amritvayu single-page application."""
     if INDEX_FILE.exists():
         return HTMLResponse(content=INDEX_FILE.read_text(encoding="utf-8"))
-    return HTMLResponse(content="<h1>Vayu-Rakshak is running on Render...</h1>")
+    return HTMLResponse(content="<h1>Nirmala Amritvayu is running on Render...</h1>")
 
 
 # ================= DOMAIN APIS =================

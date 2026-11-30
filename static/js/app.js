@@ -1,5 +1,5 @@
 /**
- * Vayu-Rakshak / PranaRakshak (वायु-रक्षक / प्राणरक्षक)
+ * Nirmala Amritvayu (निर्मला अमृतवायु)
  * Advanced Multi-Agent AI Clean Air Command Centre Logic
  * Zero Static Numbers: Every metric is dynamically calculated.
  */
@@ -1015,7 +1015,7 @@ function submitCommunityReport() {
     alert("Please enter a street or landmark.");
     return;
   }
-  const notice = `⚠️ URGENT ANTI-SMOG NOTICE\nLocation: ${loc}\nViolation: Open waste / biomass burning\nReported via Vayu-Rakshak Community Watch\nTimestamp: ${new Date().toLocaleString()}`;
+  const notice = `⚠️ URGENT ANTI-SMOG NOTICE\nLocation: ${loc}\nViolation: Open waste / biomass burning\nReported via Nirmala Amritvayu Community Watch\nTimestamp: ${new Date().toLocaleString()}`;
   navigator.clipboard.writeText(notice);
   alert("Anti-Smog report notice copied to clipboard! Ready to paste into municipal hotline or RWA group.");
 }
@@ -1088,7 +1088,7 @@ function toggleSpeechRecognition() {
 }
 
 function startHindiVoicePrompt() {
-  const greeting = "नमस्ते! मैं वायु-रक्षक सहायक हूँ। प्रदूषण से बचाव के लिए आप मुझसे हिंदी में पूछ सकते हैं।";
+  const greeting = "नमस्ते! मैं निर्मला अमृतवायु सहायक हूँ। प्रदूषण से बचाव के लिए आप मुझसे हिंदी में पूछ सकते हैं।";
   speakResponse(greeting);
 }
 
@@ -1105,7 +1105,7 @@ function getHindiResponse(query) {
   } else if (q.includes("खाना") || q.includes("रसोई") || q.includes("धुआं") || q.includes("cook") || q.includes("fry")) {
     return `**रसोई धुआं नियंत्रण नियम**\n\n1. खाना शुरू करने से **2 मिनट पहले एग्जॉस्ट फैन** ऑन करें।\n2. रसोई का दरवाजा बंद रखें ताकि धुआं बेडरूम में न जाए।\n3. तलते समय बर्तनों पर ढक्कन रखें।`;
   } else {
-    return `**वायु-रक्षक दैनिक सुरक्षा सलाह (AQI: ${aqi})**\n\n1. घर में सूखे झाड़ू के बजाय **गीला पोंछा** लगाएं।\n2. अगरबत्ती या मच्छर भगाने वाली कॉइल न जलाएं।\n3. बाहर जाते समय **N95 मास्क** का प्रयोग करें और मेट्रो या साझा वाहन चुनें।`;
+    return `**निर्मला अमृतवायु दैनिक सुरक्षा सलाह (AQI: ${aqi})**\n\n1. घर में सूखे झाड़ू के बजाय **गीला पोंछा** लगाएं।\n2. अगरबत्ती या मच्छर भगाने वाली कॉइल न जलाएं।\n3. बाहर जाते समय **N95 मास्क** का प्रयोग करें और मेट्रो या साझा वाहन चुनें।`;
   }
 }
 
@@ -1213,7 +1213,7 @@ function appendChatMessage(role, content) {
       </div>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-none p-4 max-w-2xl text-xs sm:text-sm text-slate-200 space-y-2 shadow-sm">
         <div class="flex items-center justify-between">
-          <span class="font-bold text-emerald-400 text-xs">वायु-रक्षक AI (Vayu-Rakshak)</span>
+          <span class="font-bold text-emerald-400 text-xs">निर्मला अमृतवायु AI (Nirmala Amritvayu)</span>
           <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full border bg-emerald-950 text-emerald-400 border-emerald-800">Verified Shield</span>
         </div>
         <div class="prose prose-invert text-xs sm:text-sm leading-relaxed">${formatted}</div>
@@ -1241,7 +1241,7 @@ function appendTypingIndicator() {
       <span class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce"></span>
       <span class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce" style="animation-delay: 0.15s"></span>
       <span class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce" style="animation-delay: 0.3s"></span>
-      <span class="text-xs text-slate-400 font-mono ml-2">वायु-रक्षक विश्लेषण कर रहा है...</span>
+      <span class="text-xs text-slate-400 font-mono ml-2">निर्मला अमृतवायु विश्लेषण कर रहा है...</span>
     </div>
   `;
   container.appendChild(div);

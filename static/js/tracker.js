@@ -1,11 +1,23 @@
 /**
- * Vayu-Rakshak (वायु-रक्षक) — Interactive Development Tracker Engine
+ * Nirmala Amritvayu (निर्मला अमृतवायु) — Interactive Development Tracker Engine
  * SaaS-grade Project Management Dashboard for AI Clean Air Features
  * Supports LocalStorage persistence, subtask tracking, real-time filtering,
  * progress analytics, and direct jumping to live application modules.
  */
 
-const TRACKER_STORAGE_KEY = "vayu_rakshak_dev_tracker_v1";
+const TRACKER_STORAGE_KEY = "nirmala_amritvayu_dev_tracker_v1";
+
+// Seamless migration from legacy storage key if present
+try {
+  if (typeof localStorage !== "undefined" && !localStorage.getItem(TRACKER_STORAGE_KEY)) {
+    const legacyData = localStorage.getItem("vayu_rakshak_dev_tracker_v1");
+    if (legacyData) {
+      localStorage.setItem(TRACKER_STORAGE_KEY, legacyData);
+    }
+  }
+} catch (e) {
+  // Graceful fallback if localStorage is disabled
+}
 
 // 10 Core Development Tasks Specification
 const DEFAULT_DEVELOPMENT_TASKS = [
@@ -601,7 +613,7 @@ function executeTrackerReset() {
  */
 function exportTrackerProgressReport() {
   const metrics = calculateTrackerMetrics();
-  let markdown = `# Vayu-Rakshak — Development Progress Report\n`;
+  let markdown = `# Nirmala Amritvayu — Development Progress Report\n`;
   markdown += `**Overall Project Progress:** ${metrics.percentage}%\n`;
   markdown += `**Completed Tasks:** ${metrics.completedTasks} / ${metrics.total}\n`;
   markdown += `**In Progress:** ${metrics.inProgressTasks} | **Pending:** ${metrics.notStartedTasks}\n`;

@@ -1,5 +1,5 @@
 """
-Scientific Calculation Engine for PranaRakshak / Vayu-Rakshak (प्राणरक्षक / वायु-रक्षक).
+Scientific Calculation Engine for Nirmala Amritvayu (निर्मला अमृतवायु).
 High-performance, single-responsibility, low-complexity modules for:
 1. CADR (Clean Air Delivery Rate) and ACH (Air Changes per Hour) fluid mechanics.
 2. Inhalation dosimetry: PM2.5 mass inhaled based on age, minute ventilation, and exertion.
@@ -666,7 +666,7 @@ def process_hindi_voice_query(req: HindiVoiceRequest) -> HindiVoiceResponse:
 
     # General fallback advisory
     general_hindi = (
-        f"वायु-रक्षक में आपका स्वागत है। वर्तमान AQI {aqi} है। "
+        f"निर्मला अमृतवायु में आपका स्वागत है। वर्तमान AQI {aqi} है। "
         "अपने परिवार को जहरीले धुएं से बचाने के लिए: घर में झाड़ू की जगह गीला पोंछा लगाएं, "
         "अगरबत्ती या मच्छर भगाने वाली कॉइल न जलाएं, और बाहर निकलते समय N95 मास्क का उपयोग करें।"
     )
