@@ -36,10 +36,13 @@ from .models.schemas import (
     HealthImpactResponse,
     HindiVoiceRequest,
     HindiVoiceResponse,
+    IAQHacksResponse,
     MultiAgentCommandResponse,
     RouteNavigationResponse,
     SafeRouteRequest,
     SetApiKeyRequest,
+    SustainableAlternativesResponse,
+    TailoredRoutineResponse,
     TrackerStatusResponse,
     VisionAuditRequest,
     VisionAuditResponse,
@@ -50,6 +53,9 @@ from .models.scientific_math import (
     calculate_cadr,
     calculate_safe_routes,
     compute_health_impact,
+    generate_iaq_hacks,
+    generate_sustainable_alternatives,
+    generate_tailored_routine,
     get_multi_agent_status,
     process_hindi_voice_query,
     simulate_digital_twin,
@@ -312,3 +318,36 @@ async def api_hindi_voice_assist(req: HindiVoiceRequest):
 async def api_tracker_status():
     """Returns canonical project tracker status for all 10 planned development features."""
     return get_tracker_status()
+
+
+# ================= TAILORED ROUTINES, IAQ HACKS & SUSTAINABLE ALTERNATIVES =================
+
+
+@app.get("/api/agent/tailored-routine", response_model=TailoredRoutineResponse, tags=["AI Agents"])
+@app.post("/api/agent/tailored-routine", response_model=TailoredRoutineResponse, tags=["AI Agents"])
+async def api_tailored_routine(
+    city: str = Query(default="Delhi-NCR"),
+    aqi: int = Query(default=420, ge=10, le=1500),
+):
+    """Generates hour-by-hour diurnal low-emission routine tailored to location and atmospheric inversion."""
+    return generate_tailored_routine(city, aqi)
+
+
+@app.get("/api/agent/iaq-hacks", response_model=IAQHacksResponse, tags=["AI Agents"])
+@app.post("/api/agent/iaq-hacks", response_model=IAQHacksResponse, tags=["AI Agents"])
+async def api_iaq_hacks(
+    room_sqft: float = Query(default=250.0, ge=20.0, le=5000.0),
+    aqi: int = Query(default=420, ge=10, le=1500),
+):
+    """Provides physics-grounded indoor air quality hacks: Corsi-Rosenthal Box, flow shroud, and sash sealing."""
+    return generate_iaq_hacks(room_sqft, aqi)
+
+
+@app.get("/api/agent/sustainable-alternatives", response_model=SustainableAlternativesResponse, tags=["AI Agents"])
+@app.post("/api/agent/sustainable-alternatives", response_model=SustainableAlternativesResponse, tags=["AI Agents"])
+async def api_sustainable_alternatives(
+    city: str = Query(default="Delhi-NCR"),
+    aqi: int = Query(default=420, ge=10, le=1500),
+):
+    """Recommends sustainable urban routine alternatives with carbon and particulate reduction metrics."""
+    return generate_sustainable_alternatives(city, aqi)

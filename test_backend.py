@@ -15,12 +15,18 @@ from app.models.schemas import (
     HealthImpactRequest,
     HindiVoiceRequest,
     HouseholdProfile,
+    IAQHacksResponse,
+    SustainableAlternativesResponse,
+    TailoredRoutineResponse,
     WhatIfRequest,
 )
 from app.models.scientific_math import (
     calculate_cadr,
     calculate_safe_routes,
     compute_health_impact,
+    generate_iaq_hacks,
+    generate_sustainable_alternatives,
+    generate_tailored_routine,
     get_multi_agent_status,
     process_hindi_voice_query,
     simulate_digital_twin,
@@ -138,6 +144,67 @@ def test_hindi_voice_assist():
     print("✓ Hindi Voice Assistant Validated.")
 
 
+def test_tailored_routine():
+    print("Testing Tailored Routine Generator...")
+    res = generate_tailored_routine("Delhi-NCR", 420)
+    assert isinstance(res, TailoredRoutineResponse)
+    assert len(res.schedule) == 6
+    assert res.total_daily_ug_avoided > 0
+    assert res.cigarettes_equivalent_saved > 0
+    assert "12:30 PM" in res.golden_ventilation_window
+    print(
+        f"✓ Routine Validated: {res.total_daily_ug_avoided} µg PM2.5 avoided ({res.cigarettes_equivalent_saved} cigs)."
+    )
+
+
+def test_iaq_hacks():
+    print("Testing IAQ Hacks Generator...")
+    res = generate_iaq_hacks(250.0, 420)
+    assert isinstance(res, IAQHacksResponse)
+    assert len(res.hacks) == 4
+    assert res.projected_clean_indoor_pm25 < res.current_indoor_pm25
+    assert any(h.id == "hack_corsi_box" for h in res.hacks)
+    assert any(h.id == "hack_shroud" for h in res.hacks)
+    print(f"✓ IAQ Hacks Validated: Indoor PM2.5 drops to {res.projected_clean_indoor_pm25} µg/m³.")
+
+
+def test_sustainable_alternatives():
+    print("Testing Sustainable Alternatives Generator...")
+    res = generate_sustainable_alternatives("Delhi-NCR", 420)
+    assert isinstance(res, SustainableAlternativesResponse)
+    assert len(res.options) == 4
+    assert res.total_co2_kg_saved_potential > 0
+    assert res.total_pm25_ug_saved_potential > 0
+    print(f"✓ Sustainable Alternatives Validated: Saved {res.total_co2_kg_saved_potential} kg CO2.")
+
+
+def test_genai_agent_tools():
+    print("Testing GenAI Agent Function Tools...")
+    from app.ai.gemini_client import (
+        tool_calculate_cadr,
+        tool_calculate_dosimetry,
+        tool_compare_transit,
+        tool_get_ventilation_window,
+        tool_recommend_iaq_hacks,
+    )
+
+    cadr_out = tool_calculate_cadr(250.0, 450.0, has_shroud=True)
+    assert "CADR:" in cadr_out and "+22% Active" in cadr_out
+
+    dosim_out = tool_calculate_dosimetry(400, 2.0, 30, False)
+    assert "Inhaled:" in dosim_out and "Alveolar" in dosim_out
+
+    vent_out = tool_get_ventilation_window("Delhi-NCR", 420)
+    assert "12:30 PM - 03:30 PM" in vent_out
+
+    transit_out = tool_compare_transit("Dwarka", "Connaught Place", 420)
+    assert "Best Route:" in transit_out
+
+    hacks_out = tool_recommend_iaq_hacks(250.0, 420)
+    assert "Corsi-Rosenthal" in hacks_out
+    print("✓ All 5 GenAI Function Tools Validated.")
+
+
 if __name__ == "__main__":
     test_cadr_calculation()
     test_health_impact_calculation()
@@ -146,4 +213,8 @@ if __name__ == "__main__":
     test_digital_twin()
     test_multi_agent_system()
     test_hindi_voice_assist()
+    test_tailored_routine()
+    test_iaq_hacks()
+    test_sustainable_alternatives()
+    test_genai_agent_tools()
     print("\n🎉 ALL ADVANCED NIRMALA AMRITVAYU SUITES PASSED CLEANLY!")

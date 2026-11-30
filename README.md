@@ -112,6 +112,23 @@ flowchart TD
 
 ---
 
+## 🤖 GenAI Function Calling & Autonomous Tool Suite (PranaRakshak Engine)
+
+The GenAI Copilot integrates native Google GenAI tool definitions (`google-genai` SDK) that autonomously bind deterministic mathematical physics to conversational LLM reasoning:
+
+1. **`tool_calculate_cadr`**: Computes Clean Air Delivery Rate (CADR in CFM), room Air Changes per Hour (ACH), and cardboard shroud velocity enhancement (+22%).
+2. **`tool_calculate_dosimetry`**: Models inhaled sub-micron particulate mass in $\mu\text{g}$, alveolar deep lung deposition, and Berkeley Earth cigarette equivalence.
+3. **`tool_get_ventilation_window`**: Dynamically determines the diurnal planetary boundary layer height and calculates the 15-minute solar convective mixing window (12:30 PM — 3:30 PM).
+4. **`tool_compare_transit`**: Directly calculates and contrasts commuter particulate exposure between Underground Metro, Tree Canopy, and Arterial Highway routes.
+5. **`tool_recommend_iaq_hacks`**: Recommends physics-grounded zero/low-cost hacks: Corsi-Rosenthal Box purifier (₹2,400), 14-inch circular airflow shroud, silicone foam perimeter tape (-60% infiltration), and microfiber damp mopping.
+
+### Dedicated GenAI Assistant Endpoints:
+- `GET/POST /api/agent/tailored-routine`: Hour-by-hour diurnal low-emission routine based on temperature inversion.
+- `GET/POST /api/agent/iaq-hacks`: Physics-verified indoor air quality hacks and DIY CADR blueprints.
+- `GET/POST /api/agent/sustainable-alternatives`: Sustainable alternatives (transit, induction cooking, vanpooling) with exact $\text{PM}_{2.5}$ and $\text{CO}_2$ avoidance metrics.
+
+---
+
 ## 🔒 Enterprise Security & Resilience
 
 - **OWASP Compliance**: Validated input sanitization, strict boundary checking, and Pydantic v2 type coercion.

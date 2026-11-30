@@ -407,7 +407,7 @@ function renderDiurnalChart(curve) {
 }
 
 // Multi-Agent AI Command Centre
-function initMultiAgentCommandCentre() {
+async function initMultiAgentCommandCentre() {
   const grid = document.getElementById("agentCardsGrid");
   const tracesBox = document.getElementById("agentTraceLogs");
   const threatBadge = document.getElementById("swarmThreatBadge");
@@ -417,6 +417,51 @@ function initMultiAgentCommandCentre() {
   const pm25 = Math.round(aqiToPm25(aqi));
   const threat = aqi > 400 ? "CRITICAL / HAZARDOUS" : (aqi > 300 ? "SEVERE EMERGENCY" : "ELEVATED BURDEN");
   if (threatBadge) threatBadge.textContent = threat;
+
+  try {
+    const res = await fetch(`/api/multi-agent-status?aqi=${aqi}&city=${encodeURIComponent(state.currentCity)}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.agents && data.agents.length > 0) {
+        if (threatBadge) threatBadge.textContent = data.consensus_threat_level;
+        grid.innerHTML = data.agents.map(a => `
+          <div class="command-card rounded-2xl p-4 border border-slate-800 space-y-3 shadow-lg hover:border-slate-700 transition">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+                  <i data-lucide="${a.icon || 'cpu'}" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h4 class="text-xs font-bold text-white leading-tight">${a.name}</h4>
+                  <span class="text-[10px] text-slate-400 block">${a.hindi_name}</span>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
+                ${a.status} (${a.confidence_pct}%)
+              </span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80 text-[11px] text-slate-300 leading-relaxed">
+              ${a.latest_insight}
+            </div>
+            <div class="flex justify-between items-center text-[10px] text-slate-500 font-mono">
+              <span>Domain: ${a.domain}</span>
+              <span class="text-emerald-400 font-bold">100% In Consensus</span>
+            </div>
+          </div>
+        `).join("");
+
+        if (tracesBox && data.reasoning_traces && data.reasoning_traces.length > 0) {
+          tracesBox.innerHTML = data.reasoning_traces.map(trace => `
+            <div><span class="text-slate-500">[SYNC]</span> ${trace}</div>
+          `).join("");
+        }
+        initLucide();
+        return;
+      }
+    }
+  } catch (err) {
+    console.debug("Multi-agent status API fallback:", err);
+  }
 
   const agents = [
     {
@@ -911,11 +956,51 @@ function renderTwinChart(labels, dataPoints) {
 }
 
 // Adaptive Routine Timeline
-function renderAdaptiveRoutineTimeline() {
+async function renderAdaptiveRoutineTimeline() {
   const grid = document.getElementById("routineCardsGrid");
   if (!grid) return;
 
   const aqi = state.currentAqi;
+
+  try {
+    const res = await fetch(`/api/agent/tailored-routine?city=${encodeURIComponent(state.currentCity)}&aqi=${aqi}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.schedule && data.schedule.length > 0) {
+        grid.innerHTML = data.schedule.map(slot => {
+          const isVentilation = slot.time_range.includes("12:30");
+          const borderClass = isVentilation ? "border-emerald-500/60" : "border-slate-800";
+          const dotClass = isVentilation ? "bg-emerald-400 animate-pulse" : (slot.time_range.includes("06:00") ? "bg-red-400" : "bg-amber-400");
+          return `
+            <div class="command-card rounded-2xl p-4 border ${borderClass} space-y-3 shadow-lg hover:border-slate-700 transition">
+              <div class="flex items-center justify-between pb-2 border-b border-slate-800/60">
+                <div class="flex items-center space-x-2">
+                  <span class="w-2.5 h-2.5 rounded-full ${dotClass}"></span>
+                  <h3 class="font-bold text-white text-xs">${slot.activity_type}</h3>
+                </div>
+                <span class="text-[11px] font-mono font-bold text-slate-400">${slot.time_range}</span>
+              </div>
+              <div class="space-y-2 text-xs text-slate-300">
+                <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80">
+                  <strong class="text-emerald-400 block mb-0.5">Low-Emission Protocol:</strong>
+                  ${slot.low_emission_recommendation}
+                </div>
+                <div class="p-2 rounded-xl bg-slate-900/60 border border-slate-800/40 flex justify-between text-[11px]">
+                  <span class="text-slate-400">Atmosphere: ${slot.smog_inversion_status}</span>
+                  <span class="text-emerald-400 font-bold">-${slot.avoided_inhalation_ug} µg PM2.5</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+        initLucide();
+        return;
+      }
+    }
+  } catch (err) {
+    console.debug("Routine API fallback:", err);
+  }
+
   grid.innerHTML = `
     <!-- Morning Phase -->
     <div class="command-card rounded-2xl p-4 border border-red-900/50 space-y-3 shadow-lg">
@@ -1151,22 +1236,57 @@ async function handleSendMessage(overrideMsg = null) {
 
   const typingId = appendTypingIndicator();
   let replyText = "";
+  let chatMeta = null;
 
   try {
-    const res = await fetch("/api/hindi-voice-assist", {
+    const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        query_text: message,
+        message: message,
+        profile: {
+          city: state.currentCity,
+          housing_type: "Apartment (Mid/High-Rise)",
+          floor_level: 4,
+          window_sealing: "Moderate",
+          cooking_fuel: "LPG / Induction",
+          has_air_purifier: false,
+          purifier_type: "None",
+          room_area_sqft: 250,
+          ceiling_height_ft: 9.5,
+          members: state.familyMembers || []
+        },
         current_aqi: state.currentAqi,
-        household_city: state.currentCity
+        conversation_history: state.conversationHistory.slice(-4),
+        language: /[\u0900-\u097F]/.test(message) ? "hi" : "en"
       })
     });
     if (res.ok) {
       const data = await res.json();
-      replyText = data.hindi_reply;
+      replyText = data.reply;
+      chatMeta = data;
     }
-  } catch (err) {}
+  } catch (err) {
+    console.debug("API chat fallback triggered:", err);
+  }
+
+  if (!replyText) {
+    try {
+      const vRes = await fetch("/api/hindi-voice-assist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query_text: message,
+          current_aqi: state.currentAqi,
+          household_city: state.currentCity
+        })
+      });
+      if (vRes.ok) {
+        const vData = await vRes.json();
+        replyText = vData.hindi_reply;
+      }
+    } catch (vErr) {}
+  }
 
   if (!replyText) {
     replyText = getHindiResponse(message);
@@ -1175,14 +1295,14 @@ async function handleSendMessage(overrideMsg = null) {
   removeTypingIndicator(typingId);
   state.conversationHistory.push({ role: "user", content: message });
   state.conversationHistory.push({ role: "assistant", content: replyText });
-  appendChatMessage("assistant", replyText);
+  appendChatMessage("assistant", replyText, chatMeta);
 
   if (state.audioEnabled) {
     speakResponse(replyText);
   }
 }
 
-function appendChatMessage(role, content) {
+function appendChatMessage(role, content, meta = null) {
   const container = document.getElementById("chatMessages");
   if (!container) return;
 
@@ -1207,6 +1327,23 @@ function appendChatMessage(role, content) {
       .replace(/\n3\./g, '<br>3.')
       .replace(/\n- /g, '<br>• ');
 
+    let metaBadges = "";
+    if (meta && (meta.pm25_avoided_ug || meta.cigarettes_saved)) {
+      metaBadges = `
+        <div class="pt-2 border-t border-slate-800 flex flex-wrap gap-2 text-[10px] font-mono">
+          <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800">
+            🛡️ -${meta.pm25_avoided_ug} µg PM2.5 Avoided
+          </span>
+          <span class="px-2 py-0.5 rounded bg-cyan-950 text-cyan-400 border border-cyan-800">
+            🚬 ${meta.cigarettes_saved} Cigarettes Saved
+          </span>
+          <span class="px-2 py-0.5 rounded bg-purple-950 text-purple-400 border border-purple-800">
+            ⚡ Tools: ${(meta.tool_calls_executed || []).length || 2} Active
+          </span>
+        </div>
+      `;
+    }
+
     msgDiv.innerHTML = `
       <div class="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white shrink-0 shadow-md">
         <i data-lucide="shield" class="w-4 h-4"></i>
@@ -1217,6 +1354,7 @@ function appendChatMessage(role, content) {
           <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full border bg-emerald-950 text-emerald-400 border-emerald-800">Verified Shield</span>
         </div>
         <div class="prose prose-invert text-xs sm:text-sm leading-relaxed">${formatted}</div>
+        ${metaBadges}
       </div>
     `;
   }

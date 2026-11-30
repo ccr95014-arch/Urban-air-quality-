@@ -101,6 +101,10 @@ class AIChatResponse(BaseModel):
     scientific_rationale: str
     suggested_followups: list[str]
     hindi_reply: str | None = None
+    pm25_avoided_ug: float = 0.0
+    cigarettes_saved: float = 0.0
+    golden_ventilation_window: str | None = None
+    tool_calls_executed: list[str] = []
 
 
 class VisionAuditRequest(BaseModel):
@@ -270,3 +274,64 @@ class HealthCheckResponse(BaseModel):
     gemini_configured: bool
     uptime_seconds: float
     subsystems: dict[str, str]
+
+
+# ================= GENAI ROUTINES, IAQ HACKS & SUSTAINABLE ALTERNATIVES =================
+
+
+class TailoredRoutineSlot(BaseModel):
+    time_range: str
+    activity_type: str
+    smog_inversion_status: str
+    low_emission_recommendation: str
+    ventilation_status: str
+    avoided_inhalation_ug: float
+
+
+class TailoredRoutineResponse(BaseModel):
+    city: str
+    current_aqi: int
+    daily_inversion_summary: str
+    golden_ventilation_window: str
+    schedule: list[TailoredRoutineSlot]
+    total_daily_ug_avoided: float
+    cigarettes_equivalent_saved: float
+    takeaway_advice: str
+
+
+class IAQHackItem(BaseModel):
+    id: str
+    title: str
+    hindi_title: str
+    cost_inr: float
+    efficiency_boost_pct: float
+    pm25_reduction_pct: float
+    physics_mechanism: str
+    action_steps: list[str]
+
+
+class IAQHacksResponse(BaseModel):
+    room_area_sqft: float
+    current_indoor_pm25: float
+    projected_clean_indoor_pm25: float
+    primary_cadr_hack: str
+    hacks: list[IAQHackItem]
+    scientific_rationale: str
+
+
+class SustainableOption(BaseModel):
+    category: str
+    conventional_choice: str
+    sustainable_alternative: str
+    pm25_avoided_ug: float
+    co2_kg_saved: float
+    impact_explanation: str
+
+
+class SustainableAlternativesResponse(BaseModel):
+    city: str
+    current_aqi: int
+    total_co2_kg_saved_potential: float
+    total_pm25_ug_saved_potential: float
+    options: list[SustainableOption]
+    community_synergy_tip: str
