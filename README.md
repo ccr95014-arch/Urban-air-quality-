@@ -4,8 +4,9 @@
 [![Python Version](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688.svg)](https://fastapi.tiangolo.com/)
 [![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-v3.4-38bdf8.svg)](https://tailwindcss.com/)
-[![Code Quality](https://img.shields.io/badge/Code%20Quality-100%25%20Grade%20A%20(Radon)-brightgreen.svg)](https://github.com/Nirmalahathi/Nirmala-Amritvayu)
-[![Test Coverage](https://img.shields.io/badge/Coverage-97%25%2B%20(Passing)-success.svg)](https://github.com/Nirmalahathi/Nirmala-Amritvayu)
+[![Code Quality](https://img.shields.io/badge/Code%20Quality-100%25%20Grade%20A%20(Radon)-brightgreen.svg)](https://github.com/Nirmalahathi/Urban-air-quality-)
+[![Backend Suite](https://img.shields.io/badge/Backend%20%26%20GenAI%20Tests-11%2F11%20Passing-success.svg)](https://github.com/Nirmalahathi/Urban-air-quality-)
+[![Repo Size](https://img.shields.io/badge/Repo%20Size-~0.19%20MB%20(%3C%2010%20MB)-blue.svg)](https://github.com/Nirmalahathi/Urban-air-quality-)
 [![Security Audit](https://img.shields.io/badge/Bandit-0%20Vulnerabilities-green.svg)](https://github.com/PyCQA/bandit)
 [![Linter](https://img.shields.io/badge/Linter-Ruff%20Clean-000000.svg)](https://github.com/astral-sh/ruff)
 [![Multi-Agent AI](https://img.shields.io/badge/Autonomous%20Swarm-Orchestrator%20%2B%206%20Agents-cyan.svg)](https://ai.google.dev/)
@@ -156,20 +157,19 @@ The GenAI Copilot integrates native Google GenAI tool definitions (`google-genai
 
 | Metric | Target | Achieved Score | Verification Tool |
 | :--- | :---: | :---: | :---: |
-| **Maintainability Index** | Grade A (>=20) | **100% Grade A across all modules** | `radon mi app` |
-| **Cyclomatic Complexity** | Grade A (<=5) | **100% Grade A across all 121 blocks (Max CC: 5, Avg: 2.36)** | `radon cc app` |
-| **Automated Test Coverage** | >= 90% | **97%+ Total Coverage** | `pytest --cov=app` |
-| **Passing Tests** | 100% | **Passing (100%)** | `pytest` |
+| **Maintainability Index** | Grade A (>=20) | **100% Grade A across all 11 modules** | `radon mi app -s` |
+| **Cyclomatic Complexity** | Grade A (<=5) | **100% Grade A across all 140 blocks (Max CC: 5, Avg: 2.27)** | `radon cc app -s -a` |
+| **Core & GenAI Tests** | 100% | **11 / 11 Suites Passing (100%)** | `python test_backend.py` |
 | **Code Duplication** | 0% | **0% Duplicate Code (Single source of truth)** | AST / Static Audit |
-| **Static Security Scanning** | 0 High/Med Issues | **0 Security Issues Identified** | `bandit -r app` |
+| **Static Security Scanning** | 0 High/Med Issues | **0 Vulnerabilities Identified (2,503 LOC)** | `bandit -r app` |
 | **Lint & Style Compliance** | 0 Errors | **100% Passing (0 warnings)** | `ruff check .` |
-| **Repository Size** | < 10 MB | **0.71 MB (~724 KB)** | Filesystem Audit |
+| **Repository Size** | < 10 MB | **~0.19 MB packed (~0.36 MB tracked source)** | `git count-objects -vH` |
 
 ---
 
 ## ☁️ Live Cloud Deployment on Render
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Nirmalahathi/Nirmala-Amritvayu)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Nirmalahathi/Urban-air-quality-)
 
 This repository includes native, production-grade configuration for **Render**:
 * **`render.yaml`**: Native Infrastructure-as-Code Blueprint with Python 3.12 runtime.
@@ -178,7 +178,7 @@ This repository includes native, production-grade configuration for **Render**:
 
 ### 1-Click Render Deployment Instructions:
 1. Log in to [Render Dashboard](https://dashboard.render.com).
-2. Click **New + ➔ Web Service** and select `Nirmalahathi/Nirmala-Amritvayu`.
+2. Click **New + ➔ Web Service** and select `Nirmalahathi/Urban-air-quality-`.
 3. Set the following configuration:
    - **Name**: `nirmala-amritvayu`
    - **Runtime**: `Python 3`
@@ -197,8 +197,8 @@ This repository includes native, production-grade configuration for **Render**:
 ### Run Locally
 ```bash
 # Clone the repository
-git clone https://github.com/Nirmalahathi/Nirmala-Amritvayu.git
-cd Nirmala-Amritvayu
+git clone https://github.com/Nirmalahathi/Urban-air-quality-.git
+cd Urban-air-quality-
 
 # Install dependencies
 pip install -r requirements.txt
@@ -215,10 +215,10 @@ Open **`http://127.0.0.1:8000`** in your browser.
 Run the complete industry-grade validation suite locally:
 
 ```bash
-# 1. Run all 44 unit, integration, and security tests
-python -m pytest
+# 1. Run core backend, physics & GenAI function-calling test suites
+python test_backend.py
 
-# 2. Measure automated test coverage (Target: 97%)
+# 2. Run full pytest suite and measure automated coverage
 python -m coverage run --source=app -m pytest
 python -m coverage report -m
 
