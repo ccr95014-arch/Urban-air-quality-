@@ -4,6 +4,7 @@ Enterprise Architecture with modular services, structured logging, OWASP securit
 resilient error handling, and high-performance physics modeling.
 """
 
+import re
 import time
 from pathlib import Path
 from typing import Any
@@ -85,9 +86,9 @@ app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
-    allow_credentials=True,
+    allow_credentials=settings.cors_allow_credentials,
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["*"],
+    allow_headers=["Content-Type", "X-Request-ID", "Accept"],
     expose_headers=["X-Request-ID", "X-Response-Time-Ms"],
 )
 
@@ -203,6 +204,29 @@ async def api_health_impact(req: HealthImpactRequest):
         raise HTTPException(status_code=400, detail=str(e)) from e
 
 
+CONTROL_AND_HTML_CHARS = re.compile(r"[\x00-\x1f\x7f<>]")
+
+
+def _sanitize_text(raw: Any, default: str, max_len: int = 80) -> str:
+    """Strips control/HTML characters and enforces deterministic length caps."""
+    cleaned = CONTROL_AND_HTML_CHARS.sub("", str(raw or "")).strip()[:max_len]
+    return cleaned or default
+
+
+def _extract_route_params(data: SafeRouteRequest | dict[str, Any]) -> tuple[str, str, int]:
+    """Extracts and bounds route calculation parameters cleanly."""
+    if isinstance(data, SafeRouteRequest):
+        return (
+            _sanitize_text(data.origin, "Dwarka Sector 12", 100),
+            _sanitize_text(data.destination, "Connaught Place", 100),
+            data.aqi,
+        )
+    origin = _sanitize_text(data.get("origin"), "Dwarka Sector 12", 100)
+    dest = _sanitize_text(data.get("destination"), "Connaught Place", 100)
+    raw_aqi = int(data.get("aqi", 428))
+    return origin, dest, max(10, min(1500, raw_aqi))
+
+
 @app.post("/api/chat", response_model=AIChatResponse, tags=["AI Copilot"])
 async def api_chat(req: AIChatRequest):
     """Executes multi-agent AI consultation via Gemini or domain fallback."""
@@ -210,7 +234,7 @@ async def api_chat(req: AIChatRequest):
         return gemini_client.generate_chat_response(req)
     except Exception as e:
         logger.error(f"Error generating chat response: {e}")
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        raise HTTPException(status_code=500, detail="AI consultation temporarily unavailable.") from e
 
 
 @app.post("/api/vision-audit", response_model=VisionAuditResponse, tags=["Vision AI"])
@@ -219,27 +243,38 @@ async def api_vision_audit(req: VisionAuditRequest):
     try:
         if len(req.image_base64) > settings.max_upload_size_bytes:
             raise HTTPException(status_code=413, detail="Payload too large: Image exceeds 10MB limit.")
+        if req.image_base64.lower().lstrip().startswith("data:image/svg"):
+            raise HTTPException(status_code=400, detail="Unsupported image format: SVG payloads are rejected.")
         return gemini_client.audit_image(req)
     except HTTPException:
         raise
     except Exception as e:
         logger.error(f"Error during vision audit: {e}")
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        raise HTTPException(status_code=500, detail="Vision audit service encountered an internal error.") from e
+
+
+INVALID_KEY_CHARS = re.compile(r"[\r\n\x00]")
+
+
+def _extract_valid_api_key(data: SetApiKeyRequest | dict[str, Any]) -> str | None:
+    """Extracts and validates a runtime API key without newline or null injection characters."""
+    raw_key = data.api_key if isinstance(data, SetApiKeyRequest) else data.get("api_key", "")
+    candidate = str(raw_key or "").strip()
+    if len(candidate) < 8 or INVALID_KEY_CHARS.search(candidate):
+        return None
+    return candidate
 
 
 @app.post("/api/set-api-key", tags=["Configuration"])
 async def api_set_api_key(data: SetApiKeyRequest | dict[str, Any]):
     """Sets or updates the Gemini API key during runtime."""
-    new_key = ""
-    if isinstance(data, SetApiKeyRequest):
-        new_key = data.api_key.strip()
-    elif isinstance(data, dict):
-        new_key = str(data.get("api_key", "")).strip()
+    new_key = _extract_valid_api_key(data)
+    if new_key is None:
+        return {"status": "error", "message": "Valid API key is required.", "configured": gemini_client.is_configured()}
 
-    if new_key:
-        gemini_client.update_key(new_key)
-        return {"status": "success", "message": "Gemini API key configured successfully!", "configured": True}
-    return {"status": "error", "message": "API key cannot be empty", "configured": gemini_client.is_configured()}
+    gemini_client.update_key(new_key)
+    logger.info("Gemini API key updated via configuration endpoint.")
+    return {"status": "success", "message": "Gemini API key configured successfully!", "configured": True}
 
 
 @app.get("/api/status", tags=["Observability"])
@@ -259,10 +294,11 @@ async def api_multi_agent_status(
 ):
     """Returns real-time status and insights for Orchestrator and 6 Specialized AI Agents."""
     try:
-        return get_multi_agent_status(aqi, city)
+        safe_city = _sanitize_text(city, "Delhi-NCR", 80)
+        return get_multi_agent_status(aqi, safe_city)
     except Exception as e:
         logger.error(f"Error fetching multi-agent status: {e}")
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        raise HTTPException(status_code=500, detail="Multi-agent status temporarily unavailable.") from e
 
 
 @app.post("/api/what-if-simulate", response_model=WhatIfResponse, tags=["Simulation"])
@@ -272,26 +308,18 @@ async def api_what_if_simulate(req: WhatIfRequest):
         return simulate_what_if(req)
     except Exception as e:
         logger.error(f"Error running what-if simulation: {e}")
-        raise HTTPException(status_code=400, detail=str(e)) from e
+        raise HTTPException(status_code=400, detail="Invalid simulation parameters.") from e
 
 
 @app.post("/api/safe-routes", response_model=RouteNavigationResponse, tags=["Navigation"])
 async def api_safe_routes(data: SafeRouteRequest | dict[str, Any]):
     """Calculates particulate exposure and dosage across Highway, Canopy, and Metro routes with input sanitization."""
     try:
-        if isinstance(data, SafeRouteRequest):
-            origin = data.origin
-            dest = data.destination
-            aqi = data.aqi
-        else:
-            origin = str(data.get("origin", "Dwarka Sector 12")).strip()[:100]
-            dest = str(data.get("destination", "Connaught Place")).strip()[:100]
-            raw_aqi = int(data.get("aqi", 428))
-            aqi = max(10, min(1500, raw_aqi))
+        origin, dest, aqi = _extract_route_params(data)
         return calculate_safe_routes(origin, dest, aqi)
     except Exception as e:
         logger.error(f"Error calculating safe routes: {e}")
-        raise HTTPException(status_code=400, detail=str(e)) from e
+        raise HTTPException(status_code=400, detail="Invalid route parameters.") from e
 
 
 @app.post("/api/digital-twin-simulate", response_model=DigitalTwinResponse, tags=["Simulation"])
@@ -301,7 +329,7 @@ async def api_digital_twin_simulate(req: DigitalTwinRequest):
         return simulate_digital_twin(req)
     except Exception as e:
         logger.error(f"Error simulating digital twin: {e}")
-        raise HTTPException(status_code=400, detail=str(e)) from e
+        raise HTTPException(status_code=400, detail="Invalid digital twin parameters.") from e
 
 
 @app.post("/api/hindi-voice-assist", response_model=HindiVoiceResponse, tags=["Voice AI"])
@@ -311,7 +339,7 @@ async def api_hindi_voice_assist(req: HindiVoiceRequest):
         return process_hindi_voice_query(req)
     except Exception as e:
         logger.error(f"Error processing Hindi voice query: {e}")
-        raise HTTPException(status_code=400, detail=str(e)) from e
+        raise HTTPException(status_code=400, detail="Invalid voice query parameters.") from e
 
 
 @app.get("/api/tracker/status", response_model=TrackerStatusResponse, tags=["Project Management"])
@@ -326,11 +354,11 @@ async def api_tracker_status():
 @app.get("/api/agent/tailored-routine", response_model=TailoredRoutineResponse, tags=["AI Agents"])
 @app.post("/api/agent/tailored-routine", response_model=TailoredRoutineResponse, tags=["AI Agents"])
 async def api_tailored_routine(
-    city: str = Query(default="Delhi-NCR"),
+    city: str = Query(default="Delhi-NCR", min_length=1, max_length=80),
     aqi: int = Query(default=420, ge=10, le=1500),
 ):
     """Generates hour-by-hour diurnal low-emission routine tailored to location and atmospheric inversion."""
-    return generate_tailored_routine(city, aqi)
+    return generate_tailored_routine(_sanitize_text(city, "Delhi-NCR", 80), aqi)
 
 
 @app.get("/api/agent/iaq-hacks", response_model=IAQHacksResponse, tags=["AI Agents"])
@@ -346,8 +374,8 @@ async def api_iaq_hacks(
 @app.get("/api/agent/sustainable-alternatives", response_model=SustainableAlternativesResponse, tags=["AI Agents"])
 @app.post("/api/agent/sustainable-alternatives", response_model=SustainableAlternativesResponse, tags=["AI Agents"])
 async def api_sustainable_alternatives(
-    city: str = Query(default="Delhi-NCR"),
+    city: str = Query(default="Delhi-NCR", min_length=1, max_length=80),
     aqi: int = Query(default=420, ge=10, le=1500),
 ):
     """Recommends sustainable urban routine alternatives with carbon and particulate reduction metrics."""
-    return generate_sustainable_alternatives(city, aqi)
+    return generate_sustainable_alternatives(_sanitize_text(city, "Delhi-NCR", 80), aqi)

@@ -26,10 +26,10 @@ if __name__ == "__main__":
     env_port = os.environ.get("PORT")
     if env_port:
         port = int(env_port)
-        host = "0.0.0.0"
+        host = os.environ.get("HOST", "0.0.0.0")  # noqa: S104  # Required for PaaS container ingress
     else:
         port = find_available_port(8000)
-        host = "0.0.0.0"
+        host = os.environ.get("HOST", "127.0.0.1")
 
     print("=" * 65)
     print("   Nirmala Amritvayu (निर्मला अमृतवायु) — Clean Air Assistant")

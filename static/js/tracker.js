@@ -7,6 +7,29 @@
 
 const TRACKER_STORAGE_KEY = "nirmala_amritvayu_dev_tracker_v1";
 
+function safeEscape(value) {
+  if (typeof escapeHtml === "function") return escapeHtml(value);
+  return String(value == null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatTrackerTimestamp() {
+  return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + " IST";
+}
+
+function notifyTracker(message, isError = false) {
+  if (typeof showToast === "function") {
+    showToast(message, isError);
+    return;
+  }
+  const announcer = document.getElementById("a11yLiveAnnouncer");
+  if (announcer) announcer.textContent = message;
+}
+
 // Seamless migration from legacy storage key if present
 try {
   if (typeof localStorage !== "undefined" && !localStorage.getItem(TRACKER_STORAGE_KEY)) {
@@ -401,10 +424,16 @@ function renderTrackerDashboard() {
                ${st.completed ? "checked" : ""} 
                onchange="toggleTrackerSubtask(${task.id}, ${idx})">
         <span class="${st.completed ? 'line-through text-slate-400 group-hover:text-slate-300' : ''}">
-          ${st.text}
+          ${safeEscape(st.text)}
         </span>
       </label>
     `).join("");
+
+    const safeTitle = safeEscape(task.title);
+    const safePriority = safeEscape(task.priority);
+    const safeCategory = safeEscape(task.category);
+    const safeDescription = safeEscape(task.description);
+    const safeTabLink = safeEscape(task.tabLink || "");
 
     return `
       <div class="tracker-glass-card rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden" data-task-id="${task.id}">
@@ -413,10 +442,10 @@ function renderTrackerDashboard() {
           <div class="flex items-center justify-between gap-2 mb-3">
             <div class="flex items-center space-x-2">
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${priorityClass} uppercase tracking-wider">
-                ${task.priority}
+                ${safePriority}
               </span>
               <span class="text-[10px] font-medium text-slate-400 px-2 py-0.5 rounded bg-slate-900/80 border border-slate-800">
-                ${task.category}
+                ${safeCategory}
               </span>
             </div>
             <div>
@@ -428,13 +457,13 @@ function renderTrackerDashboard() {
           <div class="flex items-start justify-between gap-3 mb-2">
             <h3 class="text-sm font-bold text-white flex items-center space-x-2 leading-snug">
               <span class="text-emerald-400 font-mono text-xs">#${task.id < 10 ? '0' + task.id : task.id}</span>
-              <span>${task.title}</span>
+              <span>${safeTitle}</span>
             </h3>
           </div>
 
           <!-- Description -->
           <p class="text-xs text-slate-300 leading-relaxed mb-4">
-            ${task.description}
+            ${safeDescription}
           </p>
 
           <!-- Subtasks Checklist Section -->
@@ -456,7 +485,7 @@ function renderTrackerDashboard() {
           <!-- Status Selector Pill Dropdown -->
           <div class="flex items-center space-x-1.5">
             <span class="text-[11px] text-slate-400">Status:</span>
-            <select class="bg-slate-900 text-xs font-semibold text-slate-200 border border-slate-700 rounded-lg px-2 py-1 outline-none cursor-pointer focus:border-emerald-500 transition"
+            <select aria-label="Status for ${safeTitle}" class="bg-slate-900 text-xs font-semibold text-slate-200 border border-slate-700 rounded-lg px-2 py-1 outline-none cursor-pointer focus:border-emerald-500 transition"
                     onchange="changeTrackerTaskStatus(${task.id}, this.value)">
               <option value="Completed" ${task.status === "Completed" ? "selected" : ""}>Completed</option>
               <option value="In Progress" ${task.status === "In Progress" ? "selected" : ""}>In Progress</option>
@@ -467,15 +496,16 @@ function renderTrackerDashboard() {
           <!-- Action Buttons: Jump to Live Module & Quick Mark -->
           <div class="flex items-center space-x-2">
             ${task.tabLink ? `
-              <button onclick="switchTab('${task.tabLink}')" class="px-2.5 py-1 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium flex items-center space-x-1 transition" title="Inspect working feature in application">
+              <button type="button" onclick="switchTab('${safeTabLink}')" aria-label="Open ${safeTitle} module" class="px-2.5 py-1 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium flex items-center space-x-1 transition" title="Inspect working feature in application">
                 <span>View Module</span>
-                <i data-lucide="arrow-up-right" class="w-3 h-3"></i>
+                <i data-lucide="arrow-up-right" aria-hidden="true" class="w-3 h-3"></i>
               </button>
             ` : ''}
-            <button onclick="toggleTrackerTaskComplete(${task.id})" 
+            <button type="button" onclick="toggleTrackerTaskComplete(${task.id})"
+                    aria-label="${isCompleted ? `Mark ${safeTitle} in progress` : `Mark ${safeTitle} completed`}"
                     class="p-1.5 rounded-lg ${isCompleted ? 'bg-slate-800 text-slate-400 hover:text-white' : 'bg-emerald-600 text-white hover:bg-emerald-500'} transition"
                     title="${isCompleted ? 'Mark Incomplete' : 'Mark Completed'}">
-              <i data-lucide="${isCompleted ? 'rotate-ccw' : 'check'}" class="w-3.5 h-3.5"></i>
+              <i data-lucide="${isCompleted ? 'rotate-ccw' : 'check'}" aria-hidden="true" class="w-3.5 h-3.5"></i>
             </button>
           </div>
         </div>
@@ -507,7 +537,7 @@ function toggleTrackerSubtask(taskId, subtaskIdx) {
     task.status = "Not Started";
   }
 
-  task.lastUpdated = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + " IST";
+  task.lastUpdated = formatTrackerTimestamp();
   saveTrackerState();
   renderTrackerDashboard();
 }
@@ -528,7 +558,7 @@ function changeTrackerTaskStatus(taskId, newStatus) {
     task.subtasks.forEach(s => s.completed = false);
   }
 
-  task.lastUpdated = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + " IST";
+  task.lastUpdated = formatTrackerTimestamp();
   saveTrackerState();
   renderTrackerDashboard();
 }
@@ -551,11 +581,9 @@ function setTrackerFilter(filterName) {
   trackerState.activeFilter = filterName;
 
   document.querySelectorAll(".tracker-filter-btn").forEach(btn => {
-    if (btn.getAttribute("data-filter") === filterName) {
-      btn.classList.add("active");
-    } else {
-      btn.classList.remove("active");
-    }
+    const isMatch = btn.getAttribute("data-filter") === filterName;
+    btn.classList.toggle("active", isMatch);
+    btn.setAttribute("aria-pressed", isMatch ? "true" : "false");
   });
 
   renderTrackerDashboard();
@@ -578,22 +606,31 @@ function markAllTrackerTasksCompleted() {
     if (task.subtasks) {
       task.subtasks.forEach(s => s.completed = true);
     }
-    task.lastUpdated = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + " IST";
+    task.lastUpdated = formatTrackerTimestamp();
   });
 
   saveTrackerState();
   renderTrackerDashboard();
+  notifyTracker("All 10 development deliverables marked completed.");
 }
 
 /**
  * Reset all tasks to default state (with modal confirmation)
  */
 function confirmResetTrackerProgress() {
+  if (typeof openModalById === "function") {
+    openModalById("trackerResetModal", "button");
+    return;
+  }
   const modal = document.getElementById("trackerResetModal");
   if (modal) modal.classList.remove("hidden");
 }
 
 function closeTrackerResetModal() {
+  if (typeof closeModalById === "function") {
+    closeModalById("trackerResetModal");
+    return;
+  }
   const modal = document.getElementById("trackerResetModal");
   if (modal) modal.classList.add("hidden");
 }
@@ -606,6 +643,7 @@ function executeTrackerReset() {
   saveTrackerState();
   closeTrackerResetModal();
   renderTrackerDashboard();
+  notifyTracker("Development tracker reset to baseline deliverables.");
 }
 
 /**
@@ -633,11 +671,15 @@ function exportTrackerProgressReport() {
     markdown += `\n`;
   });
 
-  navigator.clipboard.writeText(markdown).then(() => {
-    alert("Project progress report copied to clipboard in Markdown format!");
-  }).catch(() => {
-    prompt("Copy Project Report:", markdown);
-  });
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(markdown).then(() => {
+      notifyTracker("Project progress report copied to clipboard in Markdown format!");
+    }).catch(() => {
+      notifyTracker("Clipboard permission blocked. Report summary ready in tracker view.", true);
+    });
+  } else {
+    notifyTracker("Clipboard API unavailable in this browser context.", true);
+  }
 }
 
 // Global bootstrap integration

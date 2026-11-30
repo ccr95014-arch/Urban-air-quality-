@@ -610,6 +610,7 @@ def test_reach_100_percent_coverage():
     # 4. AQI Data line 166 (AQI between 201 and 300)
     label, color = _classify_forecast_severity(250)
     assert label == "Very Poor"
+    assert color.startswith("#")
 
     # 5. Scientific Math branches (lines 82, 84, 236-237)
     assert "Optimal Severe Smog" in _evaluate_cadr_rating(4.6)

@@ -52,36 +52,45 @@
 </head>
 <body class="bg-[#0B1010] text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-white relative">
 
+  <!-- Skip Navigation Link (WCAG 2.4.1) -->
+  <a href="#mainContent" class="skip-link sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-emerald-600 focus:text-white focus:font-bold focus:text-xs focus:shadow-xl">
+    Skip to main content
+  </a>
+
+  <!-- Screen Reader Live Announcer & Visual Toast -->
+  <div id="a11yLiveAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="appToast" role="status" aria-live="polite" class="hidden fixed bottom-5 right-5 z-[90] max-w-sm px-4 py-3 rounded-xl bg-slate-900 border border-emerald-500/50 text-slate-100 text-xs font-medium shadow-2xl"></div>
+
   <!-- Ambient Environmental Glow Mesh -->
-  <div class="ambient-mesh"></div>
+  <div class="ambient-mesh" aria-hidden="true"></div>
 
   <!-- ================= TOP STICKY COMMAND NAVBAR ================= -->
   <header class="sticky top-0 z-50 command-nav px-4 lg:px-6 py-2.5 flex items-center justify-between">
     <div class="flex items-center space-x-3">
       <!-- Mobile & Desktop Sidebar Toggle Button -->
-      <button id="sidebarToggleBtn" onclick="toggleSidebar()" aria-label="Toggle Command Navigation Sidebar" aria-controls="commandSidebar" aria-expanded="false" class="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-emerald-400 border border-slate-800/80 transition flex items-center justify-center" title="Toggle Command Modules">
-        <i data-lucide="menu" class="w-5 h-5"></i>
+      <button type="button" id="sidebarToggleBtn" onclick="toggleSidebar()" aria-label="Toggle Command Navigation Sidebar" aria-controls="commandSidebar" aria-expanded="false" class="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-emerald-400 border border-slate-800/80 transition flex items-center justify-center" title="Toggle Command Modules">
+        <i data-lucide="menu" aria-hidden="true" class="w-5 h-5"></i>
       </button>
 
       <!-- Logo & Branding -->
       <div class="flex items-center space-x-3">
-        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-emerald-500 via-teal-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-emerald-500/25 ring-1 ring-white/20">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-emerald-500 via-teal-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-emerald-500/25 ring-1 ring-white/20" aria-hidden="true">
           <i data-lucide="shield-check" class="w-5 h-5 sm:w-6 sm:h-6 text-slate-950 font-bold"></i>
         </div>
         <div>
           <div class="flex items-center space-x-2">
-            <span class="text-lg sm:text-xl font-black tracking-tight bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
+            <h1 class="text-lg sm:text-xl font-black tracking-tight bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
               Nirmala Amritvayu
-            </span>
-            <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-900 text-emerald-400 font-bold border border-emerald-500/30">
+            </h1>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-900 text-emerald-400 font-bold border border-emerald-500/30" lang="hi">
               निर्मला अमृतवायु
             </span>
             <span class="hidden xl:inline-flex items-center space-x-1.5 text-[10px] px-2.5 py-0.5 rounded-full bg-cyan-950/80 text-cyan-300 border border-cyan-800/80 font-mono">
-              <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping" aria-hidden="true"></span>
               <span>AI Command Centre</span>
             </span>
           </div>
-          <p class="text-[11px] text-slate-400 hidden sm:block">AI Clean Air Command Centre & Family Guardian</p>
+          <p class="text-[11px] text-slate-400 hidden sm:block">AI Clean Air Command Centre &amp; Family Guardian</p>
         </div>
       </div>
     </div>
@@ -90,33 +99,34 @@
     <div class="flex items-center space-x-2 sm:space-x-3">
       <!-- City Selector -->
       <div class="flex items-center bg-slate-900/90 border border-slate-700/60 rounded-xl px-2.5 py-1.5 shadow-inner">
-        <i data-lucide="map-pin" class="w-4 h-4 text-emerald-400 mr-1.5"></i>
+        <i data-lucide="map-pin" aria-hidden="true" class="w-4 h-4 text-emerald-400 mr-1.5"></i>
+        <label for="citySelect" class="sr-only">Select Target City for Real-Time AQI</label>
         <select id="citySelect" aria-label="Select Target City for Real-Time AQI" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-200 outline-none cursor-pointer">
           <!-- Populated dynamically via JS -->
         </select>
       </div>
 
       <!-- Real-Time Dynamic AQI Badge -->
-      <div id="topAqiBadge" class="flex items-center px-3 py-1.5 rounded-xl text-white font-bold text-xs sm:text-sm shadow-md transition-all">
+      <div id="topAqiBadge" class="flex items-center px-3 py-1.5 rounded-xl text-white font-bold text-xs sm:text-sm shadow-md transition-all" role="status">
         <span class="text-[10px] uppercase tracking-wider opacity-80 mr-1">AQI</span>
         <span id="topAqiVal" aria-live="polite" class="text-sm sm:text-base tracking-tight font-extrabold font-mono">--</span>
       </div>
 
-      <!-- Offline Status Badge -->
-      <div id="offlineShieldBadge" class="hidden lg:flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs text-emerald-400 font-medium cursor-pointer hover:border-emerald-500/50 transition" onclick="openOfflineModal()" title="Offline Protection Pack Cached">
-        <i data-lucide="download-cloud" class="w-3.5 h-3.5 text-emerald-400"></i>
+      <!-- Offline Status Button -->
+      <button type="button" id="offlineShieldBadge" onclick="openOfflineModal()" aria-label="View Offline Smog Protection Pack" class="hidden lg:flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs text-emerald-400 font-medium cursor-pointer hover:border-emerald-500/50 transition" title="Offline Protection Pack Cached">
+        <i data-lucide="download-cloud" aria-hidden="true" class="w-3.5 h-3.5 text-emerald-400"></i>
         <span class="text-[11px]">Offline: Ready</span>
-      </div>
+      </button>
 
       <!-- Hindi Voice Trigger Button -->
-      <button onclick="switchTab('copilot'); startHindiVoicePrompt();" aria-label="Start Hindi Voice Assistant" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 transition flex items-center space-x-1.5" title="हिंदी वॉयस असिस्टेंट">
-        <i data-lucide="mic" class="w-4 h-4"></i>
-        <span class="text-xs font-bold hidden sm:inline">हिंदी वॉयस</span>
+      <button type="button" onclick="switchTab('copilot'); startHindiVoicePrompt();" aria-label="Start Hindi Voice Assistant" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 transition flex items-center space-x-1.5" title="हिंदी वॉयस असिस्टेंट">
+        <i data-lucide="mic" aria-hidden="true" class="w-4 h-4"></i>
+        <span class="text-xs font-bold hidden sm:inline" lang="hi">हिंदी वॉयस</span>
       </button>
 
       <!-- API Key Modal Button -->
-      <button id="openApiKeyModal" aria-label="Gemini GenAI Settings" class="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/80 transition" title="Gemini GenAI Settings">
-        <i data-lucide="sparkles" class="w-4 h-4 text-cyan-400"></i>
+      <button type="button" id="openApiKeyModal" aria-label="Gemini GenAI Settings" aria-haspopup="dialog" class="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/80 transition" title="Gemini GenAI Settings">
+        <i data-lucide="sparkles" aria-hidden="true" class="w-4 h-4 text-cyan-400"></i>
       </button>
     </div>
   </header>
@@ -125,26 +135,26 @@
   <div class="flex-1 flex overflow-hidden relative">
     
     <!-- Collapsible Command Sidebar (Desktop + Mobile Drawer) -->
-    <aside id="commandSidebar" class="command-sidebar w-64 shrink-0 hidden lg:flex flex-col justify-between p-3.5 z-40 sticky top-[57px] h-[calc(100vh-57px)] overflow-y-auto">
-      <div class="space-y-4">
+    <aside id="commandSidebar" aria-label="Command Modules Navigation" class="command-sidebar w-64 shrink-0 hidden lg:flex flex-col justify-between p-3.5 z-40 sticky top-[57px] h-[calc(100vh-57px)] overflow-y-auto">
+      <div class="space-y-4" role="tablist" aria-label="Dashboard Modules">
         
         <!-- SECTION 1: CORE TELEMETRY -->
         <div>
-          <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500 px-2 block mb-1">
+          <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400 px-2 block mb-1">
             Environmental Telemetry
           </span>
           <div class="space-y-0.5">
-            <button class="sidebar-link active w-full" data-tab="dashboard">
-              <i data-lucide="gauge" class="w-4 h-4 text-emerald-400"></i>
+            <button type="button" role="tab" aria-selected="true" aria-controls="tab-dashboard" class="sidebar-link active w-full" data-tab="dashboard">
+              <i data-lucide="gauge" aria-hidden="true" class="w-4 h-4 text-emerald-400"></i>
               <span>Smog Dashboard</span>
             </button>
-            <button class="sidebar-link w-full" data-tab="multiagent">
-              <i data-lucide="cpu" class="w-4 h-4 text-cyan-400"></i>
+            <button type="button" role="tab" aria-selected="false" aria-controls="tab-multiagent" class="sidebar-link w-full" data-tab="multiagent">
+              <i data-lucide="cpu" aria-hidden="true" class="w-4 h-4 text-cyan-400"></i>
               <span>AI Command Centre</span>
               <span class="ml-auto text-[9px] px-1.5 py-0.2 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800">7</span>
             </button>
-            <button class="sidebar-link w-full" data-tab="family">
-              <i data-lucide="heart-pulse" class="w-4 h-4 text-rose-400"></i>
+            <button type="button" role="tab" aria-selected="false" aria-controls="tab-family" class="sidebar-link w-full" data-tab="family">
+              <i data-lucide="heart-pulse" aria-hidden="true" class="w-4 h-4 text-rose-400"></i>
               <span>Family Air Guardian</span>
             </button>
           </div>
@@ -152,20 +162,20 @@
 
         <!-- SECTION 2: SIMULATION & TRANSIT -->
         <div>
-          <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500 px-2 block mb-1">
-            Simulation & Transit
+          <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400 px-2 block mb-1">
+            Simulation &amp; Transit
           </span>
           <div class="space-y-0.5">
-            <button class="sidebar-link w-full" data-tab="whatif">
-              <i data-lucide="sliders" class="w-4 h-4 text-purple-400"></i>
+            <button type="button" role="tab" aria-selected="false" aria-controls="tab-whatif" class="sidebar-link w-full" data-tab="whatif">
+              <i data-lucide="sliders" aria-hidden="true" class="w-4 h-4 text-purple-400"></i>
               <span>What-If Simulator</span>
             </button>
-            <button class="sidebar-link w-full" data-tab="routes">
-              <i data-lucide="navigation" class="w-4 h-4 text-emerald-400"></i>
+            <button type="button" role="tab" aria-selected="false" aria-controls="tab-routes" class="sidebar-link w-full" data-tab="routes">
+              <i data-lucide="navigation" aria-hidden="true" class="w-4 h-4 text-emerald-400"></i>
               <span>Safe Route Navigator</span>
             </button>
-            <button class="sidebar-link w-full" data-tab="digitaltwin">
-              <i data-lucide="box" class="w-4 h-4 text-teal-400"></i>
+            <button type="button" role="tab" aria-selected="false" aria-controls="tab-digitaltwin" class="sidebar-link w-full" data-tab="digitaltwin">
+              <i data-lucide="box" aria-hidden="true" class="w-4 h-4 text-teal-400"></i>
               <span>IAQ Digital Twin</span>
             </button>
           </div>
@@ -173,24 +183,24 @@
 
         <!-- SECTION 3: PROTOCOLS & INTELLIGENCE -->
         <div>
-          <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500 px-2 block mb-1">
+          <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400 px-2 block mb-1">
             Smart Protocols
           </span>
           <div class="space-y-0.5">
-            <button class="sidebar-link w-full" data-tab="routine">
-              <i data-lucide="clock" class="w-4 h-4 text-amber-400"></i>
+            <button type="button" role="tab" aria-selected="false" aria-controls="tab-routine" class="sidebar-link w-full" data-tab="routine">
+              <i data-lucide="clock" aria-hidden="true" class="w-4 h-4 text-amber-400"></i>
               <span>Adaptive Routine</span>
             </button>
-            <button class="sidebar-link w-full" data-tab="vision">
-              <i data-lucide="camera" class="w-4 h-4 text-pink-400"></i>
+            <button type="button" role="tab" aria-selected="false" aria-controls="tab-vision" class="sidebar-link w-full" data-tab="vision">
+              <i data-lucide="camera" aria-hidden="true" class="w-4 h-4 text-pink-400"></i>
               <span>Vision Room Audit</span>
             </button>
-            <button class="sidebar-link w-full" data-tab="community">
-              <i data-lucide="users" class="w-4 h-4 text-blue-400"></i>
+            <button type="button" role="tab" aria-selected="false" aria-controls="tab-community" class="sidebar-link w-full" data-tab="community">
+              <i data-lucide="users" aria-hidden="true" class="w-4 h-4 text-blue-400"></i>
               <span>Community Challenge</span>
             </button>
-            <button class="sidebar-link w-full" data-tab="copilot">
-              <i data-lucide="mic" class="w-4 h-4 text-emerald-400"></i>
+            <button type="button" role="tab" aria-selected="false" aria-controls="tab-copilot" class="sidebar-link w-full" data-tab="copilot">
+              <i data-lucide="mic" aria-hidden="true" class="w-4 h-4 text-emerald-400"></i>
               <span>Hindi Voice AI</span>
             </button>
           </div>
@@ -198,12 +208,12 @@
 
         <!-- SECTION 4: PROJECT GOVERNANCE -->
         <div>
-          <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500 px-2 block mb-1">
+          <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400 px-2 block mb-1">
             Project Governance
           </span>
           <div class="space-y-0.5">
-            <button class="sidebar-link w-full" data-tab="tracker">
-              <i data-lucide="kanban" class="w-4 h-4 text-emerald-400"></i>
+            <button type="button" role="tab" aria-selected="false" aria-controls="tab-tracker" class="sidebar-link w-full" data-tab="tracker">
+              <i data-lucide="kanban" aria-hidden="true" class="w-4 h-4 text-emerald-400"></i>
               <span>Development Tracker</span>
               <span id="navTrackerBadge" class="ml-auto text-[9px] px-1.5 py-0.2 rounded-full bg-slate-800 text-cyan-300 border border-cyan-800 font-bold">--%</span>
             </button>
@@ -218,7 +228,7 @@
           <div class="flex items-center justify-between text-[11px] text-slate-400">
             <span>Swarm Engine:</span>
             <span class="text-emerald-400 font-semibold flex items-center space-x-1">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true"></span>
               <span>ONLINE</span>
             </span>
           </div>
@@ -231,72 +241,73 @@
     </aside>
 
     <!-- Mobile Sidebar Drawer Backdrop -->
-    <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-30 hidden lg:hidden"></div>
+    <div id="sidebarOverlay" onclick="toggleSidebar()" aria-hidden="true" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-30 hidden lg:hidden"></div>
 
     <!-- Main Content Area -->
     <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
       
       <!-- Mobile Quick Horizontal Module Scroller -->
-      <nav class="lg:hidden bg-charcoal-850 border-b border-slate-800 px-3 py-2 overflow-x-auto no-scrollbar shrink-0">
-        <div class="flex items-center space-x-1.5 min-w-max">
-          <button class="nav-tab active px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-emerald-400 bg-emerald-950/40 border border-emerald-500/30" data-tab="dashboard">
-            <i data-lucide="gauge" class="w-3.5 h-3.5"></i>
+      <nav aria-label="Quick Module Navigation" class="lg:hidden bg-charcoal-850 border-b border-slate-800 px-3 py-2 overflow-x-auto no-scrollbar shrink-0">
+        <div class="flex items-center space-x-1.5 min-w-max" role="tablist">
+          <button type="button" role="tab" aria-selected="true" aria-controls="tab-dashboard" class="nav-tab active px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-emerald-400 bg-emerald-950/40 border border-emerald-500/30" data-tab="dashboard">
+            <i data-lucide="gauge" aria-hidden="true" class="w-3.5 h-3.5"></i>
             <span>Dashboard</span>
           </button>
-          <button class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="multiagent">
-            <i data-lucide="cpu" class="w-3.5 h-3.5 text-cyan-400"></i>
+          <button type="button" role="tab" aria-selected="false" aria-controls="tab-multiagent" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="multiagent">
+            <i data-lucide="cpu" aria-hidden="true" class="w-3.5 h-3.5 text-cyan-400"></i>
             <span>Agents</span>
           </button>
-          <button class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="family">
-            <i data-lucide="heart-pulse" class="w-3.5 h-3.5 text-rose-400"></i>
+          <button type="button" role="tab" aria-selected="false" aria-controls="tab-family" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="family">
+            <i data-lucide="heart-pulse" aria-hidden="true" class="w-3.5 h-3.5 text-rose-400"></i>
             <span>Family</span>
           </button>
-          <button class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="whatif">
-            <i data-lucide="sliders" class="w-3.5 h-3.5 text-purple-400"></i>
+          <button type="button" role="tab" aria-selected="false" aria-controls="tab-whatif" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="whatif">
+            <i data-lucide="sliders" aria-hidden="true" class="w-3.5 h-3.5 text-purple-400"></i>
             <span>What-If</span>
           </button>
-          <button class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="routes">
-            <i data-lucide="navigation" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <button type="button" role="tab" aria-selected="false" aria-controls="tab-routes" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="routes">
+            <i data-lucide="navigation" aria-hidden="true" class="w-3.5 h-3.5 text-emerald-400"></i>
             <span>Routes</span>
           </button>
-          <button class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="digitaltwin">
-            <i data-lucide="box" class="w-3.5 h-3.5 text-teal-400"></i>
+          <button type="button" role="tab" aria-selected="false" aria-controls="tab-digitaltwin" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="digitaltwin">
+            <i data-lucide="box" aria-hidden="true" class="w-3.5 h-3.5 text-teal-400"></i>
             <span>Twin</span>
           </button>
-          <button class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="routine">
-            <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-400"></i>
+          <button type="button" role="tab" aria-selected="false" aria-controls="tab-routine" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="routine">
+            <i data-lucide="clock" aria-hidden="true" class="w-3.5 h-3.5 text-amber-400"></i>
             <span>Routine</span>
           </button>
-          <button class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="vision">
-            <i data-lucide="camera" class="w-3.5 h-3.5 text-pink-400"></i>
+          <button type="button" role="tab" aria-selected="false" aria-controls="tab-vision" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="vision">
+            <i data-lucide="camera" aria-hidden="true" class="w-3.5 h-3.5 text-pink-400"></i>
             <span>Audit</span>
           </button>
-          <button class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="community">
-            <i data-lucide="users" class="w-3.5 h-3.5 text-blue-400"></i>
+          <button type="button" role="tab" aria-selected="false" aria-controls="tab-community" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="community">
+            <i data-lucide="users" aria-hidden="true" class="w-3.5 h-3.5 text-blue-400"></i>
             <span>Community</span>
           </button>
-          <button class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="copilot">
-            <i data-lucide="mic" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <button type="button" role="tab" aria-selected="false" aria-controls="tab-copilot" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="copilot">
+            <i data-lucide="mic" aria-hidden="true" class="w-3.5 h-3.5 text-emerald-400"></i>
             <span>Hindi AI</span>
           </button>
-          <button class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="tracker">
-            <i data-lucide="kanban" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <button type="button" role="tab" aria-selected="false" aria-controls="tab-tracker" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1 text-slate-400" data-tab="tracker">
+            <i data-lucide="kanban" aria-hidden="true" class="w-3.5 h-3.5 text-emerald-400"></i>
             <span>Tracker</span>
           </button>
         </div>
       </nav>
 
       <!-- Main Container with All Tab Sections -->
-      <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+      <main id="mainContent" tabindex="-1" class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6 outline-none">
 
         <!-- ================= TAB 1: SMOG DASHBOARD & PREDICTIVE ALERTS ================= -->
-        <section id="tab-dashboard" class="tab-content space-y-6">
+        <section id="tab-dashboard" role="tabpanel" tabindex="-1" aria-label="Smog Dashboard and Predictive Alerts" class="tab-content space-y-6">
+          <h2 class="sr-only">Real-Time Smog Telemetry &amp; Predictive Alerts</h2>
           
           <!-- 3-Hour Predictive Flash Alert + Diurnal Window Banner -->
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <!-- 3-Hour Flash Alert Box -->
-            <div class="command-card-red rounded-2xl p-4 sm:p-5 shadow-xl flex items-start space-x-4">
-              <div class="p-3 bg-red-500/20 text-red-400 rounded-xl shrink-0 mt-0.5">
+            <div class="command-card-red rounded-2xl p-4 sm:p-5 shadow-xl flex items-start space-x-4" role="alert">
+              <div class="p-3 bg-red-500/20 text-red-400 rounded-xl shrink-0 mt-0.5" aria-hidden="true">
                 <i data-lucide="bell-ring" class="w-6 h-6 animate-pulse"></i>
               </div>
               <div class="space-y-1">
@@ -304,9 +315,9 @@
                   <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/30">
                     3-Hour Flash Alert
                   </span>
-                  <span id="flashTrajectoryText" class="text-[11px] text-red-400 font-bold">+28 AQI Surge Expected</span>
+                  <span id="flashTrajectoryText" class="text-[11px] text-red-300 font-bold">+28 AQI Surge Expected</span>
                 </div>
-                <h4 class="text-sm font-bold text-white" id="flashHeadingText">Nocturnal Cooling Cap Descending</h4>
+                <h3 class="text-sm font-bold text-white" id="flashHeadingText">Nocturnal Cooling Cap Descending</h3>
                 <p class="text-xs text-slate-300 leading-relaxed" id="flashAdvisoryText">
                   Surface wind is slowing to 2.8 km/h. Boundary-layer compression will intensify ground soot. Seal bedroom windows by 6:00 PM.
                 </p>
@@ -316,7 +327,7 @@
             <!-- Optimal Ventilation Window Banner -->
             <div class="lg:col-span-2 command-card rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div class="flex items-start space-x-4">
-                <div class="p-3 bg-emerald-500/20 text-emerald-400 rounded-xl shrink-0">
+                <div class="p-3 bg-emerald-500/20 text-emerald-400 rounded-xl shrink-0" aria-hidden="true">
                   <i data-lucide="sun-medium" class="w-6 h-6 text-emerald-400"></i>
                 </div>
                 <div class="space-y-1">
@@ -326,15 +337,15 @@
                     </span>
                     <span class="text-[11px] text-emerald-400 font-bold font-mono">12:30 PM — 3:30 PM</span>
                   </div>
-                  <h4 class="text-sm font-bold text-white">Daily Thermal Inversion Break Window</h4>
+                  <h3 class="text-sm font-bold text-white">Daily Thermal Inversion Break Window</h3>
                   <p class="text-xs text-slate-300 leading-relaxed">
                     Solar convection expands the boundary layer up to 1,200m. Outdoor soot concentration drops by <span id="dashWindowDropPct" class="font-bold text-emerald-400">38%</span>. Best time for essential errands!
                   </p>
                 </div>
               </div>
-              <button onclick="switchTab('routine')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shrink-0 shadow-lg shadow-emerald-600/30 transition flex items-center space-x-1.5">
+              <button type="button" onclick="switchTab('routine')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shrink-0 shadow-lg shadow-emerald-600/30 transition flex items-center space-x-1.5">
                 <span>View Routine</span>
-                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                <i data-lucide="arrow-right" aria-hidden="true" class="w-3.5 h-3.5"></i>
               </button>
             </div>
           </div>
@@ -346,7 +357,7 @@
             <div class="lg:col-span-5 command-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
               <div class="flex items-center justify-between mb-4">
                 <span class="text-xs font-bold uppercase tracking-widest text-slate-400 flex items-center space-x-1.5">
-                  <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true"></span>
                   <span>Atmospheric Real-Time Index</span>
                 </span>
                 <span id="dashCategoryBadge" class="text-xs font-extrabold px-3 py-1 rounded-full badge-severe-glow uppercase tracking-wider">
@@ -358,12 +369,12 @@
               <div class="text-center my-4 space-y-2">
                 <div class="inline-flex flex-col items-center justify-center w-40 h-40 rounded-full border-4 border-red-500/40 bg-charcoal-900 shadow-2xl relative shadow-red-500/20">
                   <span class="text-[11px] font-bold uppercase tracking-widest text-slate-400">Current AQI</span>
-                  <span id="dashAqiVal" class="text-5xl sm:text-6xl font-black text-white font-mono tracking-tighter">428</span>
-                  <span class="text-[10px] text-red-400 font-semibold">Hazardous Soot</span>
+                  <span id="dashAqiVal" aria-live="polite" class="text-5xl sm:text-6xl font-black text-white font-mono tracking-tighter">428</span>
+                  <span class="text-[10px] text-red-300 font-semibold">Hazardous Soot</span>
                 </div>
                 <div class="pt-2">
                   <p class="text-xs text-slate-300">
-                    <span id="dashWhoMultiple" class="font-bold text-red-400">25.6×</span> above WHO Annual Safe Guideline
+                    <span id="dashWhoMultiple" class="font-bold text-red-300">25.6×</span> above WHO Annual Safe Guideline
                   </p>
                 </div>
               </div>
@@ -371,9 +382,9 @@
               <!-- Berkeley Earth Cigarette Equivalence Card -->
               <div class="mt-4 p-3.5 rounded-2xl bg-charcoal-900 border border-slate-800 flex items-center justify-between">
                 <div class="flex items-center space-x-3">
-                  <span class="text-2xl">🚬</span>
+                  <span class="text-2xl" aria-hidden="true">🚬</span>
                   <div>
-                    <h5 class="text-xs font-bold text-white">Berkeley Earth Equivalence</h5>
+                    <h3 class="text-xs font-bold text-white">Berkeley Earth Equivalence</h3>
                     <p class="text-[11px] text-slate-400">24-hr unshielded inhalation equal to:</p>
                   </div>
                 </div>
@@ -391,14 +402,14 @@
               <div class="command-card rounded-2xl p-4 flex flex-col justify-between">
                 <div class="flex items-center justify-between text-slate-400 mb-2">
                   <span class="text-xs font-medium">PM 2.5 Fine Soot</span>
-                  <i data-lucide="wind" class="w-4 h-4 text-rose-400"></i>
+                  <i data-lucide="wind" aria-hidden="true" class="w-4 h-4 text-rose-400"></i>
                 </div>
                 <div>
                   <div class="flex items-baseline space-x-1">
                     <span id="dashPm25Val" class="text-2xl sm:text-3xl font-black text-white font-mono">385.0</span>
                     <span class="text-[11px] text-slate-400">µg/m³</span>
                   </div>
-                  <span class="text-[10px] text-rose-400 font-semibold block mt-1">Deep Alveolar Penetration</span>
+                  <span class="text-[10px] text-rose-300 font-semibold block mt-1">Deep Alveolar Penetration</span>
                 </div>
               </div>
 
@@ -406,10 +417,10 @@
               <div class="command-card rounded-2xl p-4 flex flex-col justify-between">
                 <div class="flex items-center justify-between text-slate-400 mb-2">
                   <span class="text-xs font-medium">Primary Source</span>
-                  <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i>
+                  <i data-lucide="flame" aria-hidden="true" class="w-4 h-4 text-amber-400"></i>
                 </div>
                 <div>
-                  <h4 id="dashPrimaryPollutant" class="text-sm font-bold text-amber-300 leading-snug">Biomass & Diesel</h4>
+                  <h3 id="dashPrimaryPollutant" class="text-sm font-bold text-amber-300 leading-snug">Biomass &amp; Diesel</h3>
                   <span class="text-[10px] text-slate-400 block mt-1">Stubble + Heavy Transport</span>
                 </div>
               </div>
@@ -418,7 +429,7 @@
               <div class="command-card rounded-2xl p-4 flex flex-col justify-between">
                 <div class="flex items-center justify-between text-slate-400 mb-2">
                   <span class="text-xs font-medium">Surface Temp</span>
-                  <i data-lucide="thermometer" class="w-4 h-4 text-cyan-400"></i>
+                  <i data-lucide="thermometer" aria-hidden="true" class="w-4 h-4 text-cyan-400"></i>
                 </div>
                 <div>
                   <div class="flex items-baseline space-x-1">
@@ -433,7 +444,7 @@
               <div class="command-card rounded-2xl p-4 flex flex-col justify-between">
                 <div class="flex items-center justify-between text-slate-400 mb-2">
                   <span class="text-xs font-medium">Wind Speed</span>
-                  <i data-lucide="compass" class="w-4 h-4 text-teal-400"></i>
+                  <i data-lucide="compass" aria-hidden="true" class="w-4 h-4 text-teal-400"></i>
                 </div>
                 <div>
                   <div class="flex items-baseline space-x-1">
@@ -448,10 +459,10 @@
               <div class="command-card rounded-2xl p-4 flex flex-col justify-between sm:col-span-2">
                 <div class="flex items-center justify-between text-slate-400 mb-2">
                   <span class="text-xs font-medium">Planetary Boundary Layer</span>
-                  <i data-lucide="layers" class="w-4 h-4 text-purple-400"></i>
+                  <i data-lucide="layers" aria-hidden="true" class="w-4 h-4 text-purple-400"></i>
                 </div>
                 <div>
-                  <h4 id="dashInversionStatus" class="text-sm font-bold text-white">Trapped Under 350m Cap</h4>
+                  <h3 id="dashInversionStatus" class="text-sm font-bold text-white">Trapped Under 350m Cap</h3>
                   <span class="text-[10px] text-slate-400 block mt-1">Toxic particulates compressed near human breathing level</span>
                 </div>
               </div>
@@ -464,31 +475,31 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 class="text-base font-bold text-white flex items-center space-x-2">
-                  <i data-lucide="trending-up" class="w-5 h-5 text-emerald-400"></i>
-                  <span>24-Hour Diurnal Planetary Boundary Layer & Smog Trajectory</span>
+                  <i data-lucide="trending-up" aria-hidden="true" class="w-5 h-5 text-emerald-400"></i>
+                  <span>24-Hour Diurnal Planetary Boundary Layer &amp; Smog Trajectory</span>
                 </h3>
                 <p class="text-xs text-slate-400">Hourly particulate trajectory showing nocturnal inversions and the midday convective flush.</p>
               </div>
               <div class="flex items-center space-x-3 text-xs">
-                <span class="flex items-center space-x-1 text-red-400">
-                  <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                <span class="flex items-center space-x-1 text-red-300">
+                  <span class="w-2.5 h-2.5 rounded-full bg-red-500" aria-hidden="true"></span>
                   <span>Hazardous Peak</span>
                 </span>
                 <span class="flex items-center space-x-1 text-emerald-400">
-                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
                   <span>Convective Window</span>
                 </span>
               </div>
             </div>
             <div class="h-64 sm:h-72 w-full">
-              <canvas id="diurnalChart"></canvas>
+              <canvas id="diurnalChart" role="img" aria-label="24-Hour Diurnal Smog Trajectory Chart"></canvas>
             </div>
           </div>
 
         </section>
 
         <!-- ================= TAB 2: MULTI-AGENT AI COMMAND CENTRE ================= -->
-        <section id="tab-multiagent" class="tab-content hidden space-y-6">
+        <section id="tab-multiagent" role="tabpanel" tabindex="-1" aria-label="Multi-Agent AI Command Centre" class="tab-content hidden space-y-6">
           
           <!-- Swarm Consensus Header -->
           <div class="command-card-cyan rounded-3xl p-6 lg:p-8 space-y-4">
@@ -507,7 +518,7 @@
               <div class="flex items-center space-x-3">
                 <div class="text-right">
                   <span class="text-[10px] uppercase font-bold text-slate-400 block">Consensus Threat</span>
-                  <span id="swarmThreatBadge" class="text-sm font-extrabold px-3 py-1 rounded-xl badge-severe-glow uppercase">
+                  <span id="swarmThreatBadge" aria-live="polite" class="text-sm font-extrabold px-3 py-1 rounded-xl badge-severe-glow uppercase">
                     CRITICAL / HAZARDOUS
                   </span>
                 </div>
@@ -524,12 +535,12 @@
           <div class="command-card rounded-2xl p-5 space-y-3 font-mono-telemetry text-xs">
             <div class="flex items-center justify-between text-slate-400 pb-2 border-b border-slate-800">
               <span class="flex items-center space-x-2">
-                <i data-lucide="terminal" class="w-4 h-4 text-emerald-400"></i>
+                <i data-lucide="terminal" aria-hidden="true" class="w-4 h-4 text-emerald-400"></i>
                 <span class="font-bold text-slate-200">Real-Time Swarm Arbitration Telemetry</span>
               </span>
               <span class="text-[11px] text-emerald-400">7 Nodes Synced</span>
             </div>
-            <div id="agentTraceLogs" class="space-y-1.5 text-slate-300 max-h-48 overflow-y-auto">
+            <div id="agentTraceLogs" aria-live="polite" class="space-y-1.5 text-slate-300 max-h-48 overflow-y-auto">
               <!-- Logs populated dynamically -->
             </div>
           </div>
@@ -537,7 +548,7 @@
         </section>
 
         <!-- ================= TAB 3: AI FAMILY AIR GUARDIAN ================= -->
-        <section id="tab-family" class="tab-content hidden space-y-6">
+        <section id="tab-family" role="tabpanel" tabindex="-1" aria-label="AI Family Air Guardian" class="tab-content hidden space-y-6">
           <div class="command-card rounded-3xl p-6 lg:p-8 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
@@ -545,14 +556,14 @@
                   Personalized Pulmonology Shield
                 </span>
                 <h2 class="text-xl sm:text-2xl font-black text-white tracking-tight mt-1">
-                  AI Family Air Guardian & Dosimetry
+                  AI Family Air Guardian &amp; Dosimetry
                 </h2>
                 <p class="text-xs sm:text-sm text-slate-300 max-w-2xl mt-1">
                   Tailored particulate inhalation tracking based on body mass, minute ventilation (Ve), and clinical risk profiles.
                 </p>
               </div>
-              <button onclick="openAddMemberModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 transition flex items-center space-x-1.5 shrink-0">
-                <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <button type="button" onclick="openAddMemberModal()" aria-haspopup="dialog" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 transition flex items-center space-x-1.5 shrink-0">
+                <i data-lucide="user-plus" aria-hidden="true" class="w-4 h-4"></i>
                 <span>Add Family Member</span>
               </button>
             </div>
@@ -565,7 +576,7 @@
         </section>
 
         <!-- ================= TAB 4: WHAT-IF POLLUTION SIMULATOR ================= -->
-        <section id="tab-whatif" class="tab-content hidden space-y-6">
+        <section id="tab-whatif" role="tabpanel" tabindex="-1" aria-label="What-If Pollution Scenario Simulator" class="tab-content hidden space-y-6">
           <div class="command-card rounded-3xl p-6 lg:p-8 space-y-6">
             <div>
               <span class="text-xs px-2.5 py-0.5 rounded-full bg-purple-950/80 text-purple-300 border border-purple-800/80 font-bold uppercase tracking-wider">
@@ -588,8 +599,8 @@
                 <!-- Outdoor AQI Slider -->
                 <div class="space-y-1.5">
                   <div class="flex justify-between text-xs font-semibold">
-                    <span class="text-slate-300">Simulated Outdoor AQI</span>
-                    <span id="simAqiVal" class="text-emerald-400 font-mono">428</span>
+                    <label for="simAqiSlider" class="text-slate-300">Simulated Outdoor AQI</label>
+                    <span id="simAqiVal" aria-live="polite" class="text-emerald-400 font-mono">428</span>
                   </div>
                   <input type="range" id="simAqiSlider" aria-label="Simulated Outdoor AQI" min="50" max="800" value="428" oninput="runWhatIfSimulation()">
                 </div>
@@ -597,27 +608,27 @@
                 <!-- Commute Departure Delay Slider -->
                 <div class="space-y-1.5">
                   <div class="flex justify-between text-xs font-semibold">
-                    <span class="text-slate-300">Commute Departure Shift (Past Morning Inversion)</span>
-                    <span id="simDelayVal" class="text-cyan-300 font-mono">+1.5 hrs</span>
+                    <label for="simDelaySlider" class="text-slate-300">Commute Departure Shift (Past Morning Inversion)</label>
+                    <span id="simDelayVal" aria-live="polite" class="text-cyan-300 font-mono">+1.5 hrs</span>
                   </div>
                   <input type="range" id="simDelaySlider" aria-label="Commute Departure Shift in Hours" min="0" max="4" step="0.5" value="1.5" oninput="runWhatIfSimulation()">
                 </div>
 
                 <!-- Toggles Grid -->
                 <div class="grid grid-cols-2 gap-3 pt-2">
-                  <label class="flex items-center space-x-2 text-xs text-slate-300 bg-charcoal-850 p-3 rounded-xl border border-slate-800 cursor-pointer">
+                  <label for="simPurifierCheck" class="flex items-center space-x-2 text-xs text-slate-300 bg-charcoal-850 p-3 rounded-xl border border-slate-800 cursor-pointer">
                     <input type="checkbox" id="simPurifierCheck" checked onchange="runWhatIfSimulation()" class="task-checkbox">
                     <span>DIY Corsi-Rosenthal Box</span>
                   </label>
-                  <label class="flex items-center space-x-2 text-xs text-slate-300 bg-charcoal-850 p-3 rounded-xl border border-slate-800 cursor-pointer">
+                  <label for="simN95Check" class="flex items-center space-x-2 text-xs text-slate-300 bg-charcoal-850 p-3 rounded-xl border border-slate-800 cursor-pointer">
                     <input type="checkbox" id="simN95Check" checked onchange="runWhatIfSimulation()" class="task-checkbox">
                     <span>Certified N95 Respirator</span>
                   </label>
-                  <label class="flex items-center space-x-2 text-xs text-slate-300 bg-charcoal-850 p-3 rounded-xl border border-slate-800 cursor-pointer">
+                  <label for="simInductionCheck" class="flex items-center space-x-2 text-xs text-slate-300 bg-charcoal-850 p-3 rounded-xl border border-slate-800 cursor-pointer">
                     <input type="checkbox" id="simInductionCheck" checked onchange="runWhatIfSimulation()" class="task-checkbox">
                     <span>Induction (No Biomass)</span>
                   </label>
-                  <label class="flex items-center space-x-2 text-xs text-slate-300 bg-charcoal-850 p-3 rounded-xl border border-slate-800 cursor-pointer">
+                  <label for="simBurningCheck" class="flex items-center space-x-2 text-xs text-slate-300 bg-charcoal-850 p-3 rounded-xl border border-slate-800 cursor-pointer">
                     <input type="checkbox" id="simBurningCheck" onchange="runWhatIfSimulation()" class="task-checkbox">
                     <span>Open Burning Nearby</span>
                   </label>
@@ -656,7 +667,7 @@
 
                 <div class="p-3.5 rounded-2xl bg-charcoal-900 border border-slate-800 text-xs flex items-center justify-between">
                   <span class="text-slate-300">Sanctuary Verdict:</span>
-                  <span id="simVerdictBadge" class="px-2.5 py-1 rounded-full badge-optimal-glow font-bold uppercase">
+                  <span id="simVerdictBadge" aria-live="polite" class="px-2.5 py-1 rounded-full badge-optimal-glow font-bold uppercase">
                     HIGHLY PROTECTIVE
                   </span>
                 </div>
@@ -672,7 +683,7 @@
         </section>
 
         <!-- ================= TAB 5: AI SAFE ROUTE NAVIGATOR ================= -->
-        <section id="tab-routes" class="tab-content hidden space-y-6">
+        <section id="tab-routes" role="tabpanel" tabindex="-1" aria-label="AI Safe Route Navigator" class="tab-content hidden space-y-6">
           <div class="command-card rounded-3xl p-6 lg:p-8 space-y-6">
             <div>
               <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-800/80 font-bold uppercase tracking-wider">
@@ -688,9 +699,15 @@
 
             <!-- Route Inputs -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <input type="text" id="routeOrigin" value="Dwarka Sector 12" placeholder="Origin" class="bg-charcoal-900 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white outline-none focus:border-emerald-500">
-              <input type="text" id="routeDest" value="Connaught Place" placeholder="Destination" class="bg-charcoal-900 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white outline-none focus:border-emerald-500">
-              <button onclick="calculateRoutes()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 transition">
+              <div>
+                <label for="routeOrigin" class="sr-only">Commute Origin Location</label>
+                <input type="text" id="routeOrigin" aria-label="Commute Origin Location" value="Dwarka Sector 12" placeholder="Origin" class="w-full bg-charcoal-900 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white outline-none focus:border-emerald-500">
+              </div>
+              <div>
+                <label for="routeDest" class="sr-only">Commute Destination Location</label>
+                <input type="text" id="routeDest" aria-label="Commute Destination Location" value="Connaught Place" placeholder="Destination" class="w-full bg-charcoal-900 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white outline-none focus:border-emerald-500">
+              </div>
+              <button type="button" onclick="calculateRoutes()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 transition">
                 Recalculate Routes
               </button>
             </div>
@@ -701,14 +718,14 @@
             </div>
 
             <!-- Route Recommendation Advisory -->
-            <div class="p-4 rounded-2xl bg-charcoal-900 border border-slate-800 text-xs text-slate-300 leading-relaxed" id="routeAdvisoryText">
+            <div class="p-4 rounded-2xl bg-charcoal-900 border border-slate-800 text-xs text-slate-300 leading-relaxed" aria-live="polite" id="routeAdvisoryText">
               <!-- Populated via JS -->
             </div>
           </div>
         </section>
 
         <!-- ================= TAB 6: IAQ DIGITAL TWIN ================= -->
-        <section id="tab-digitaltwin" class="tab-content hidden space-y-6">
+        <section id="tab-digitaltwin" role="tabpanel" tabindex="-1" aria-label="Indoor Air Quality Digital Twin" class="tab-content hidden space-y-6">
           <div class="command-card rounded-3xl p-6 lg:p-8 space-y-6">
             <div>
               <span class="text-xs px-2.5 py-0.5 rounded-full bg-teal-950/80 text-teal-300 border border-teal-800/80 font-bold uppercase tracking-wider">
@@ -729,8 +746,8 @@
               <div class="lg:col-span-5 space-y-4 bg-charcoal-900 border border-slate-800 rounded-2xl p-5">
                 <div class="space-y-1.5">
                   <div class="flex justify-between text-xs font-semibold">
-                    <span class="text-slate-300">Room Size</span>
-                    <span id="twinDimensionsVal" class="text-teal-300 font-mono">16 ft × 14 ft</span>
+                    <label for="twinLengthSlider" class="text-slate-300">Room Size</label>
+                    <span id="twinDimensionsVal" aria-live="polite" class="text-teal-300 font-mono">16 ft × 14 ft</span>
                   </div>
                   <input type="range" id="twinLengthSlider" aria-label="Room Length in Feet" min="10" max="30" value="16" oninput="updateDigitalTwin()">
                   <span id="twinVolumeText" class="text-[11px] text-slate-400 block font-mono">Volume: 2,128 cu.ft</span>
@@ -738,10 +755,10 @@
 
                 <div class="space-y-1.5 pt-2">
                   <div class="flex justify-between text-xs font-semibold">
-                    <span class="text-slate-300">Purifier CADR Rating</span>
-                    <span id="twinCadrVal" class="text-emerald-400 font-mono">380 CFM</span>
+                    <label for="twinCadrSlider" class="text-slate-300">Purifier CADR Rating</label>
+                    <span id="twinCadrVal" aria-live="polite" class="text-emerald-400 font-mono">380 CFM</span>
                   </div>
-                  <input type="range" id="twinCadrSlider" min="100" max="600" value="380" oninput="updateDigitalTwin()">
+                  <input type="range" id="twinCadrSlider" aria-label="Purifier CADR Rating in CFM" min="100" max="600" value="380" oninput="updateDigitalTwin()">
                 </div>
 
                 <div class="grid grid-cols-2 gap-3 pt-3">
@@ -763,12 +780,12 @@
 
               <!-- Trajectory Chart -->
               <div class="lg:col-span-7 bg-charcoal-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-                <div class="flex items-center justify-between">
-                  <h4 class="text-xs font-bold text-white uppercase tracking-wider">60-Minute Clearance Decay Curve</h4>
-                  <span id="twinVerdictText" class="text-xs font-bold text-emerald-400">Rapid Clearance</span>
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-xs font-bold text-white uppercase tracking-wider">60-Minute Clearance Decay Curve</h3>
+                  <span id="twinVerdictText" aria-live="polite" class="text-xs font-bold text-emerald-400">Rapid Clearance</span>
                 </div>
                 <div class="h-60 sm:h-64 w-full">
-                  <canvas id="twinTrajectoryChart"></canvas>
+                  <canvas id="twinTrajectoryChart" role="img" aria-label="60-Minute Indoor Clearance Curve"></canvas>
                 </div>
               </div>
 
@@ -777,14 +794,14 @@
         </section>
 
         <!-- ================= TAB 7: ADAPTIVE ROUTINE ================= -->
-        <section id="tab-routine" class="tab-content hidden space-y-6">
+        <section id="tab-routine" role="tabpanel" tabindex="-1" aria-label="Adaptive Routine and Ventilation Schedule" class="tab-content hidden space-y-6">
           <div class="command-card rounded-3xl p-6 lg:p-8 space-y-4">
             <div>
               <span class="text-xs px-2.5 py-0.5 rounded-full bg-amber-950/80 text-amber-300 border border-amber-800/80 font-bold uppercase tracking-wider">
                 Diurnal Thermal Inversion Schedule
               </span>
               <h2 class="text-xl sm:text-2xl font-black text-white tracking-tight mt-1">
-                Adaptive Routine & Ventilation Schedule
+                Adaptive Routine &amp; Ventilation Schedule
               </h2>
               <p class="text-xs sm:text-sm text-slate-300 max-w-2xl mt-1">
                 Aligned with diurnal boundary-layer fluctuations to minimize lifetime respiratory load.
@@ -797,14 +814,14 @@
         </section>
 
         <!-- ================= TAB 8: VISION ROOM AUDIT ================= -->
-        <section id="tab-vision" class="tab-content hidden space-y-6">
+        <section id="tab-vision" role="tabpanel" tabindex="-1" aria-label="Vision Room Audit and Leak Analysis" class="tab-content hidden space-y-6">
           <div class="command-card rounded-3xl p-6 lg:p-8 space-y-6">
             <div>
               <span class="text-xs px-2.5 py-0.5 rounded-full bg-pink-950/80 text-pink-300 border border-pink-800/80 font-bold uppercase tracking-wider">
                 Multimodal Computer Vision
               </span>
               <h2 class="text-xl sm:text-2xl font-black text-white tracking-tight mt-1">
-                Vision Room Audit & Leak Analysis
+                Vision Room Audit &amp; Leak Analysis
               </h2>
               <p class="text-xs sm:text-sm text-slate-300 max-w-2xl mt-1">
                 Upload room photos, windows, or filter attachments for automated seal leak detection and HEPA saturation audits.
@@ -814,30 +831,30 @@
             <!-- Upload Area & Viewfinder -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <div class="lg:col-span-5 space-y-4">
-                <div id="dropZone" class="border-2 border-dashed border-slate-700 hover:border-emerald-500/80 rounded-2xl p-6 text-center cursor-pointer transition relative overflow-hidden bg-charcoal-900">
-                  <div class="laser-scan-line"></div>
-                  <input type="file" id="visionFileInput" accept="image/*" class="hidden">
+                <div id="dropZone" role="button" tabindex="0" aria-label="Upload room or window photo for air leak inspection" class="border-2 border-dashed border-slate-700 hover:border-emerald-500/80 rounded-2xl p-6 text-center cursor-pointer transition relative overflow-hidden bg-charcoal-900">
+                  <div class="laser-scan-line" aria-hidden="true"></div>
+                  <input type="file" id="visionFileInput" aria-label="Choose Room Image File" accept="image/jpeg,image/png,image/webp" class="hidden">
                   <div id="visionPlaceholder" class="space-y-2">
-                    <i data-lucide="camera" class="w-10 h-10 text-emerald-400 mx-auto"></i>
-                    <p class="text-xs font-semibold text-white">Click or drag room/window photo here</p>
+                    <i data-lucide="camera" aria-hidden="true" class="w-10 h-10 text-emerald-400 mx-auto"></i>
+                    <p class="text-xs font-semibold text-white">Click or press Enter to upload room/window photo</p>
                     <p class="text-[11px] text-slate-400">Supported: JPG, PNG, WebP up to 10MB</p>
                   </div>
-                  <div id="previewContainer" class="hidden space-y-2">
-                    <img id="imagePreview" class="max-h-48 rounded-xl mx-auto object-cover border border-slate-700">
-                    <button id="removeImageBtn" class="text-xs text-red-400 hover:underline">Remove Image</button>
-                  </div>
+                </div>
+                <div id="previewContainer" class="hidden space-y-2 p-3 rounded-2xl bg-charcoal-900 border border-slate-800 text-center">
+                  <img id="imagePreview" alt="Uploaded room preview for multimodal leak inspection" class="max-h-48 rounded-xl mx-auto object-cover border border-slate-700">
+                  <button type="button" id="removeImageBtn" class="text-xs text-red-300 hover:underline font-semibold">Remove Image</button>
                 </div>
 
-                <button id="runVisionAuditBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 transition flex items-center justify-center space-x-2">
-                  <i data-lucide="scan-eye" class="w-4 h-4"></i>
+                <button type="button" id="runVisionAuditBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 transition flex items-center justify-center space-x-2">
+                  <i data-lucide="scan-eye" aria-hidden="true" class="w-4 h-4"></i>
                   <span>Execute Multimodal Audit</span>
                 </button>
               </div>
 
               <!-- Output Findings -->
-              <div id="visionContent" class="lg:col-span-7 command-card rounded-2xl p-5 space-y-4">
+              <div id="visionContent" aria-live="polite" class="lg:col-span-7 command-card rounded-2xl p-5 space-y-4">
                 <div class="flex items-center justify-between pb-2 border-b border-slate-800">
-                  <h4 class="text-xs font-bold uppercase tracking-wider text-white">Audit Diagnostics</h4>
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-white">Audit Diagnostics</h3>
                   <span id="visionSeverityBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full badge-optimal-glow">Ready</span>
                 </div>
                 <div class="space-y-3 text-xs">
@@ -867,12 +884,12 @@
         </section>
 
         <!-- ================= TAB 9: COMMUNITY CLEAN AIR CHALLENGE ================= -->
-        <section id="tab-community" class="tab-content hidden space-y-6">
+        <section id="tab-community" role="tabpanel" tabindex="-1" aria-label="Community Clean Air Challenge" class="tab-content hidden space-y-6">
           <div class="command-card rounded-3xl p-6 lg:p-8 space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <span class="text-xs px-2.5 py-0.5 rounded-full bg-blue-950/80 text-blue-300 border border-blue-800/80 font-bold uppercase tracking-wider">
-                  Civic Action & Emission Moratorium
+                  Civic Action &amp; Emission Moratorium
                 </span>
                 <h2 class="text-xl sm:text-2xl font-black text-white tracking-tight mt-1">
                   Community Clean Air Challenge
@@ -882,7 +899,8 @@
                 </p>
               </div>
               <div class="flex items-center space-x-2">
-                <select id="societySelect" onchange="updateCommunityChallengeData()" class="bg-charcoal-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none cursor-pointer">
+                <label for="societySelect" class="sr-only">Select Neighborhood Society</label>
+                <select id="societySelect" aria-label="Select Neighborhood Society" onchange="updateCommunityChallengeData()" class="bg-charcoal-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none cursor-pointer">
                   <option value="Apex Green Society (Noida Sec 78)">Apex Green Society (Noida Sec 78)</option>
                   <option value="DLF Phase 5 Residents (Gurugram)">DLF Phase 5 Residents (Gurugram)</option>
                   <option value="South Extension RWA (New Delhi)">South Extension RWA (New Delhi)</option>
@@ -913,8 +931,9 @@
 
             <!-- Hotline Form -->
             <div class="p-4 rounded-2xl bg-charcoal-900 border border-slate-800 flex flex-col sm:flex-row items-center gap-3">
-              <input type="text" id="commReportLoc" placeholder="Report open garbage/leaf burning location..." class="flex-1 bg-charcoal-850 border border-slate-700/80 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 outline-none focus:border-red-500">
-              <button onclick="submitBurningReport()" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-lg shadow-red-600/30 transition shrink-0">
+              <label for="commReportLoc" class="sr-only">Report open garbage or leaf burning location</label>
+              <input type="text" id="commReportLoc" aria-label="Report open garbage or leaf burning location" placeholder="Report open garbage/leaf burning location..." class="w-full flex-1 bg-charcoal-850 border border-slate-700/80 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-400 outline-none focus:border-red-500">
+              <button type="button" onclick="submitCommunityReport()" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-lg shadow-red-600/30 transition shrink-0">
                 Dispatch Report
               </button>
             </div>
@@ -922,7 +941,7 @@
         </section>
 
         <!-- ================= TAB 10: HINDI VOICE AI & COPILOT ================= -->
-        <section id="tab-copilot" class="tab-content hidden space-y-6">
+        <section id="tab-copilot" role="tabpanel" tabindex="-1" aria-label="Hindi Voice AI Clean Air Assistant" class="tab-content hidden space-y-6">
           <div class="command-card rounded-3xl p-6 lg:p-8 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
@@ -932,20 +951,20 @@
                 <h2 class="text-xl sm:text-2xl font-black text-white tracking-tight mt-1">
                   Hindi Voice AI Clean Air Assistant
                 </h2>
-                <p class="text-xs sm:text-sm text-slate-300 max-w-2xl mt-1">
+                <p class="text-xs sm:text-sm text-slate-300 max-w-2xl mt-1" lang="hi">
                   बोलकर सवाल पूछें — वेंटिलेशन, बच्चों की सुरक्षा, एयर प्यूरीफायर और मास्क गाइडेंस तुरंत पाएं।
                 </p>
               </div>
               <div class="flex items-center space-x-2">
-                <button id="toggleAudioBtn" onclick="toggleAudioSynthesis()" class="px-3 py-1.5 rounded-xl bg-charcoal-900 border border-slate-700 text-xs text-slate-300 hover:text-white flex items-center space-x-1.5">
-                  <i data-lucide="volume-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+                <button type="button" id="toggleAudioBtn" aria-pressed="true" class="px-3 py-1.5 rounded-xl bg-charcoal-900 border border-slate-700 text-xs text-slate-300 hover:text-white flex items-center space-x-1.5">
+                  <i data-lucide="volume-2" aria-hidden="true" class="w-3.5 h-3.5 text-emerald-400"></i>
                   <span id="audioStatusText">आवाज: चालू</span>
                 </button>
               </div>
             </div>
 
             <!-- Waveform Animation Indicator -->
-            <div class="flex items-center space-x-1.5 px-3 py-1 rounded-full bg-charcoal-900 border border-slate-800 w-fit">
+            <div class="flex items-center space-x-1.5 px-3 py-1 rounded-full bg-charcoal-900 border border-slate-800 w-fit" aria-hidden="true">
               <span class="waveform-bar"></span>
               <span class="waveform-bar"></span>
               <span class="waveform-bar"></span>
@@ -955,38 +974,39 @@
             </div>
 
             <!-- Chat Messages Log -->
-            <div id="chatMessages" aria-live="polite" class="bg-charcoal-900 border border-slate-800 rounded-2xl p-4 sm:p-5 h-80 sm:h-96 overflow-y-auto space-y-3 text-xs leading-relaxed">
+            <div id="chatMessages" role="log" aria-live="polite" aria-label="AI Copilot Conversation History" class="bg-charcoal-900 border border-slate-800 rounded-2xl p-4 sm:p-5 h-80 sm:h-96 overflow-y-auto space-y-3 text-xs leading-relaxed">
               <!-- Rendered via JS -->
             </div>
 
             <!-- Quick Suggestion Prompt Pills -->
             <div class="flex flex-wrap gap-2 pt-1">
-              <button onclick="askQuickPrompt('आज खिड़की किस समय खोलना सुरक्षित है?')" class="px-3 py-1 rounded-lg bg-charcoal-850 hover:bg-slate-800 border border-slate-700/80 text-[11px] text-slate-300">
+              <button type="button" class="quick-chip px-3 py-1 rounded-lg bg-charcoal-850 hover:bg-slate-800 border border-slate-700/80 text-[11px] text-slate-300" data-msg="आज खिड़की किस समय खोलना सुरक्षित है?" lang="hi">
                 खिड़की कब खोलें?
               </button>
-              <button onclick="askQuickPrompt('अस्थमा पीड़ित बच्चों के लिए क्या सावधानियां रखें?')" class="px-3 py-1 rounded-lg bg-charcoal-850 hover:bg-slate-800 border border-slate-700/80 text-[11px] text-slate-300">
+              <button type="button" class="quick-chip px-3 py-1 rounded-lg bg-charcoal-850 hover:bg-slate-800 border border-slate-700/80 text-[11px] text-slate-300" data-msg="अस्थमा पीड़ित बच्चों के लिए क्या सावधानियां रखें?" lang="hi">
                 बच्चों की सुरक्षा
               </button>
-              <button onclick="askQuickPrompt('घर पर Corsi-Rosenthal बॉक्स प्यूरीफायर कैसे बनाएं?')" class="px-3 py-1 rounded-lg bg-charcoal-850 hover:bg-slate-800 border border-slate-700/80 text-[11px] text-slate-300">
+              <button type="button" class="quick-chip px-3 py-1 rounded-lg bg-charcoal-850 hover:bg-slate-800 border border-slate-700/80 text-[11px] text-slate-300" data-msg="घर पर Corsi-Rosenthal बॉक्स प्यूरीफायर कैसे बनाएं?" lang="hi">
                 DIY प्यूरीफायर गाइड
               </button>
             </div>
 
             <!-- Input Form -->
             <div class="p-3 bg-charcoal-900 border border-slate-800 rounded-2xl flex items-center space-x-2">
-              <button id="micBtn" onclick="toggleSpeechRecognition()" aria-label="Speak in Hindi" class="p-3 rounded-xl bg-charcoal-850 hover:bg-emerald-600 text-slate-300 hover:text-white border border-slate-700 transition" title="बोलेँ (Speak in Hindi)">
-                <i data-lucide="mic" class="w-4 h-4"></i>
+              <button type="button" id="micBtn" onclick="toggleSpeechRecognition()" aria-label="Speak in Hindi" class="p-3 rounded-xl bg-charcoal-850 hover:bg-emerald-600 text-slate-300 hover:text-white border border-slate-700 transition" title="बोलें (Speak in Hindi)">
+                <i data-lucide="mic" aria-hidden="true" class="w-4 h-4"></i>
               </button>
-              <input type="text" id="chatInput" aria-label="Message to AI Copilot" placeholder="हिंदी या अंग्रेजी में पूछें (e.g. आज खिड़की कब खोलें?)..." class="flex-1 bg-charcoal-850 border border-slate-700 rounded-xl px-4 py-3 text-xs sm:text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500 transition">
-              <button id="sendChatBtn" aria-label="Send Message" class="p-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 transition">
-                <i data-lucide="send" class="w-4 h-4"></i>
+              <label for="chatInput" class="sr-only">Message to AI Copilot</label>
+              <input type="text" id="chatInput" aria-label="Message to AI Copilot" placeholder="हिंदी या अंग्रेजी में पूछें (e.g. आज खिड़की कब खोलें?)..." class="flex-1 bg-charcoal-850 border border-slate-700 rounded-xl px-4 py-3 text-xs sm:text-sm text-white placeholder-slate-400 outline-none focus:border-emerald-500 transition">
+              <button type="button" id="sendChatBtn" aria-label="Send Message" class="p-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 transition">
+                <i data-lucide="send" aria-hidden="true" class="w-4 h-4"></i>
               </button>
             </div>
           </div>
         </section>
 
         <!-- ================= TAB 11: DEVELOPMENT TRACKER DASHBOARD ================= -->
-        <section id="tab-tracker" class="tab-content hidden space-y-6">
+        <section id="tab-tracker" role="tabpanel" tabindex="-1" aria-label="Development Tracker Dashboard" class="tab-content hidden space-y-6">
           
           <!-- Premium SaaS Banner & Overall Analytics Header -->
           <div class="tracker-banner rounded-3xl p-6 lg:p-8 space-y-6">
@@ -997,7 +1017,7 @@
                     SaaS Project Management Hub
                   </span>
                   <span class="text-xs text-slate-400 flex items-center space-x-1">
-                    <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <i data-lucide="clock" aria-hidden="true" class="w-3.5 h-3.5 text-slate-400"></i>
                     <span>Last Synced: <span id="trackerLastUpdatedTime" class="font-mono text-slate-200">Just now</span></span>
                   </span>
                 </div>
@@ -1011,16 +1031,16 @@
 
               <!-- Quick Action Buttons -->
               <div class="flex flex-wrap items-center gap-2">
-                <button onclick="exportTrackerProgressReport()" class="px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700/80 text-xs font-semibold flex items-center space-x-1.5 shadow-sm transition">
-                  <i data-lucide="share-2" class="w-3.5 h-3.5 text-cyan-400"></i>
+                <button type="button" onclick="exportTrackerProgressReport()" class="px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700/80 text-xs font-semibold flex items-center space-x-1.5 shadow-sm transition">
+                  <i data-lucide="share-2" aria-hidden="true" class="w-3.5 h-3.5 text-cyan-400"></i>
                   <span>Export Report</span>
                 </button>
-                <button onclick="markAllTrackerTasksCompleted()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center space-x-1.5 shadow-lg shadow-emerald-600/30 transition">
-                  <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                <button type="button" onclick="markAllTrackerTasksCompleted()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center space-x-1.5 shadow-lg shadow-emerald-600/30 transition">
+                  <i data-lucide="check-check" aria-hidden="true" class="w-3.5 h-3.5"></i>
                   <span>Mark All Completed</span>
                 </button>
-                <button onclick="confirmResetTrackerProgress()" class="px-3.5 py-2 rounded-xl bg-charcoal-900 hover:bg-red-950/40 text-slate-400 hover:text-red-300 border border-slate-800 hover:border-red-500/40 text-xs font-medium flex items-center space-x-1.5 transition" title="Reset all task checkboxes & progress">
-                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <button type="button" onclick="confirmResetTrackerProgress()" class="px-3.5 py-2 rounded-xl bg-charcoal-900 hover:bg-red-950/40 text-slate-300 hover:text-red-300 border border-slate-700 hover:border-red-500/40 text-xs font-medium flex items-center space-x-1.5 transition" title="Reset all task checkboxes & progress">
+                  <i data-lucide="rotate-ccw" aria-hidden="true" class="w-3.5 h-3.5"></i>
                   <span>Reset</span>
                 </button>
               </div>
@@ -1032,7 +1052,7 @@
                 <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">Overall Progress</span>
                 <div class="flex items-baseline space-x-2">
                   <span id="trackerOverallPct" aria-live="polite" class="text-2xl sm:text-3xl font-black text-emerald-400 font-mono tracking-tight">100%</span>
-                  <span class="text-[11px] text-emerald-500/80 font-medium">Ready</span>
+                  <span class="text-[11px] text-emerald-400 font-medium">Ready</span>
                 </div>
               </div>
               <div class="stat-box">
@@ -1063,7 +1083,7 @@
                 <span>Phase 1 Ecosystem Readiness</span>
                 <span class="text-emerald-400 font-mono font-bold">Production Ready</span>
               </div>
-              <div class="w-full bg-charcoal-950 rounded-full h-3 p-0.5 border border-slate-700/80 overflow-hidden shadow-inner">
+              <div class="w-full bg-charcoal-950 rounded-full h-3 p-0.5 border border-slate-700/80 overflow-hidden shadow-inner" role="progressbar" aria-label="Development tracker completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="trackerProgressRegion">
                 <div id="trackerOverallBar" class="progress-bar-shimmer h-full rounded-full transition-all duration-500" style="width: 100%;"></div>
               </div>
             </div>
@@ -1071,20 +1091,21 @@
 
           <!-- SaaS Interactive Control Toolbar: Filters & Search -->
           <div class="command-card rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-1.5">
+            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter development tasks">
               <span class="text-xs font-semibold text-slate-400 mr-1 hidden sm:inline">Filter:</span>
-              <button class="tracker-filter-btn active" data-filter="all" onclick="setTrackerFilter('all')">All (10)</button>
-              <button class="tracker-filter-btn" data-filter="critical" onclick="setTrackerFilter('critical')">Critical (3)</button>
-              <button class="tracker-filter-btn" data-filter="high" onclick="setTrackerFilter('high')">High (5)</button>
-              <button class="tracker-filter-btn" data-filter="medium" onclick="setTrackerFilter('medium')">Medium (2)</button>
-              <button class="tracker-filter-btn" data-filter="inprogress" onclick="setTrackerFilter('inprogress')">In Progress</button>
-              <button class="tracker-filter-btn" data-filter="completed" onclick="setTrackerFilter('completed')">Completed</button>
+              <button type="button" class="tracker-filter-btn active" data-filter="all" onclick="setTrackerFilter('all')">All (10)</button>
+              <button type="button" class="tracker-filter-btn" data-filter="critical" onclick="setTrackerFilter('critical')">Critical (3)</button>
+              <button type="button" class="tracker-filter-btn" data-filter="high" onclick="setTrackerFilter('high')">High (5)</button>
+              <button type="button" class="tracker-filter-btn" data-filter="medium" onclick="setTrackerFilter('medium')">Medium (2)</button>
+              <button type="button" class="tracker-filter-btn" data-filter="inprogress" onclick="setTrackerFilter('inprogress')">In Progress</button>
+              <button type="button" class="tracker-filter-btn" data-filter="completed" onclick="setTrackerFilter('completed')">Completed</button>
             </div>
             <div class="relative w-full md:w-72">
-              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
-              <input type="text" id="trackerSearchInput" oninput="handleTrackerSearch(this.value)" 
+              <i data-lucide="search" aria-hidden="true" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+              <label for="trackerSearchInput" class="sr-only">Search task or deliverable</label>
+              <input type="text" id="trackerSearchInput" aria-label="Search task or deliverable" oninput="handleTrackerSearch(this.value)" 
                      placeholder="Search task or deliverable..." 
-                     class="w-full bg-charcoal-900 border border-slate-700/80 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-emerald-500 transition">
+                     class="w-full bg-charcoal-900 border border-slate-700/80 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-400 outline-none focus:border-emerald-500 transition">
             </div>
           </div>
 
@@ -1098,11 +1119,11 @@
       </main>
 
       <!-- FOOTER -->
-      <footer class="bg-charcoal-950 border-t border-slate-800/80 py-4 px-4 sm:px-6 text-xs text-slate-500">
+      <footer class="bg-charcoal-950 border-t border-slate-800/80 py-4 px-4 sm:px-6 text-xs text-slate-400">
         <div class="flex flex-col sm:flex-row items-center justify-between max-w-7xl mx-auto gap-2">
           <div class="flex items-center space-x-2">
-            <span class="font-semibold text-slate-300">Nirmala Amritvayu (निर्मला अमृतवायु)</span>
-            <span>•</span>
+            <span class="font-semibold text-slate-200">Nirmala Amritvayu (निर्मला अमृतवायु)</span>
+            <span aria-hidden="true">•</span>
             <span>AI Environmental Command Centre</span>
           </div>
           <div>
@@ -1116,15 +1137,15 @@
   <!-- ================= MODALS ================= -->
 
   <!-- OFFLINE PROTECTION PACK MODAL -->
-  <div id="offlineModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+  <div id="offlineModal" role="dialog" aria-modal="true" aria-labelledby="offlineModalTitle" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="command-card rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between pb-2 border-b border-slate-800">
-        <h3 class="font-bold text-white flex items-center space-x-2">
-          <i data-lucide="download-cloud" class="w-5 h-5 text-emerald-400"></i>
+        <h3 id="offlineModalTitle" class="font-bold text-white flex items-center space-x-2">
+          <i data-lucide="download-cloud" aria-hidden="true" class="w-5 h-5 text-emerald-400"></i>
           <span>Offline Smog Protection Pack (100% Saved)</span>
         </h3>
-        <button onclick="closeOfflineModal()" class="text-slate-400 hover:text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button type="button" onclick="closeOfflineModal()" aria-label="Close Offline Protection Pack Modal" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" aria-hidden="true" class="w-5 h-5"></i>
         </button>
       </div>
       <p class="text-xs text-slate-300 leading-relaxed">
@@ -1132,106 +1153,107 @@
       </p>
       <div class="p-3 rounded-xl bg-charcoal-900 border border-slate-800 text-xs space-y-1.5 text-slate-300">
         <div class="flex items-center space-x-2 text-emerald-400 font-bold">
-          <i data-lucide="check-circle" class="w-4 h-4"></i>
+          <i data-lucide="check-circle" aria-hidden="true" class="w-4 h-4"></i>
           <span>Cached Protocols:</span>
         </div>
-        <p>• Pediatric & Asthmatic Airway Emergency Checklist</p>
+        <p>• Pediatric &amp; Asthmatic Airway Emergency Checklist</p>
         <p>• DIY Corsi-Rosenthal 4-Filter Cube Assembly Blueprint</p>
         <p>• Diurnal Inversion Safe Ventilation Timetable</p>
       </div>
       <div class="flex justify-end space-x-2 pt-2">
-        <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md">Print Survival Guide</button>
-        <button onclick="closeOfflineModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs">Close</button>
+        <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md">Print Survival Guide</button>
+        <button type="button" onclick="closeOfflineModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs">Close</button>
       </div>
     </div>
   </div>
 
   <!-- ADD FAMILY MEMBER MODAL -->
-  <div id="addMemberModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+  <div id="addMemberModal" role="dialog" aria-modal="true" aria-labelledby="addMemberModalTitle" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="command-card rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between pb-2 border-b border-slate-800">
-        <h3 class="font-bold text-white flex items-center space-x-2">
-          <i data-lucide="user-plus" class="w-5 h-5 text-emerald-400"></i>
+        <h3 id="addMemberModalTitle" class="font-bold text-white flex items-center space-x-2">
+          <i data-lucide="user-plus" aria-hidden="true" class="w-5 h-5 text-emerald-400"></i>
           <span>Add Family Member</span>
         </h3>
-        <button onclick="closeAddMemberModal()" class="text-slate-400 hover:text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button type="button" onclick="closeAddMemberModal()" aria-label="Close Add Family Member Modal" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" aria-hidden="true" class="w-5 h-5"></i>
         </button>
       </div>
       <div class="space-y-3 text-xs">
         <div>
-          <label class="text-slate-400 block mb-1">Name</label>
-          <input type="text" id="newMemberName" placeholder="e.g. Diya (Child)" class="w-full bg-charcoal-900 border border-slate-700 rounded-xl p-2.5 text-white outline-none focus:border-emerald-500">
+          <label for="newMemberName" class="text-slate-300 block mb-1">Name</label>
+          <input type="text" id="newMemberName" maxlength="80" placeholder="e.g. Diya (Child)" class="w-full bg-charcoal-900 border border-slate-700 rounded-xl p-2.5 text-white placeholder-slate-400 outline-none focus:border-emerald-500">
         </div>
         <div>
-          <label class="text-slate-400 block mb-1">Age</label>
-          <input type="number" id="newMemberAge" value="8" min="0" max="100" class="w-full bg-charcoal-900 border border-slate-700 rounded-xl p-2.5 text-white outline-none focus:border-emerald-500">
+          <label for="newMemberAge" class="text-slate-300 block mb-1">Age</label>
+          <input type="number" id="newMemberAge" value="8" min="0" max="120" class="w-full bg-charcoal-900 border border-slate-700 rounded-xl p-2.5 text-white outline-none focus:border-emerald-500">
         </div>
         <div>
-          <label class="text-slate-400 block mb-1">Daily Outdoor Commute Hours</label>
-          <input type="number" id="newMemberOutdoor" value="2.5" min="0" max="12" step="0.5" class="w-full bg-charcoal-900 border border-slate-700 rounded-xl p-2.5 text-white outline-none focus:border-emerald-500">
+          <label for="newMemberOutdoor" class="text-slate-300 block mb-1">Daily Outdoor Commute Hours</label>
+          <input type="number" id="newMemberOutdoor" value="2.5" min="0" max="24" step="0.5" class="w-full bg-charcoal-900 border border-slate-700 rounded-xl p-2.5 text-white outline-none focus:border-emerald-500">
         </div>
         <div class="space-y-1.5 pt-1">
-          <label class="flex items-center space-x-2 text-slate-300 cursor-pointer">
+          <label for="newMemberAsthma" class="flex items-center space-x-2 text-slate-300 cursor-pointer">
             <input type="checkbox" id="newMemberAsthma" class="task-checkbox">
             <span>Asthmatic / Respiratory Susceptibility</span>
           </label>
-          <label class="flex items-center space-x-2 text-slate-300 cursor-pointer">
+          <label for="newMemberCardiac" class="flex items-center space-x-2 text-slate-300 cursor-pointer">
             <input type="checkbox" id="newMemberCardiac" class="task-checkbox">
             <span>Cardiac / High Blood Pressure Risk</span>
           </label>
-          <label class="flex items-center space-x-2 text-slate-300 cursor-pointer">
+          <label for="newMemberPregnant" class="flex items-center space-x-2 text-slate-300 cursor-pointer">
             <input type="checkbox" id="newMemberPregnant" class="task-checkbox">
             <span>Pregnant Member</span>
           </label>
         </div>
       </div>
       <div class="flex justify-end space-x-2 pt-2">
-        <button onclick="closeAddMemberModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs">Cancel</button>
-        <button onclick="saveNewFamilyMember()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md">Add to Guardian</button>
+        <button type="button" onclick="closeAddMemberModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs">Cancel</button>
+        <button type="button" onclick="saveNewFamilyMember()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md">Add to Guardian</button>
       </div>
     </div>
   </div>
 
   <!-- API KEY MODAL -->
-  <div id="apiKeyModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+  <div id="apiKeyModal" role="dialog" aria-modal="true" aria-labelledby="apiKeyModalTitle" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="command-card rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-        <h3 class="font-bold text-white flex items-center space-x-2">
-          <i data-lucide="sparkles" class="w-5 h-5 text-emerald-400"></i>
+        <h3 id="apiKeyModalTitle" class="font-bold text-white flex items-center space-x-2">
+          <i data-lucide="sparkles" aria-hidden="true" class="w-5 h-5 text-emerald-400"></i>
           <span>Gemini GenAI Configuration</span>
         </h3>
-        <button id="closeApiKeyModal" class="text-slate-400 hover:text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button type="button" id="closeApiKeyModal" aria-label="Close Gemini GenAI Settings Modal" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" aria-hidden="true" class="w-5 h-5"></i>
         </button>
       </div>
       <div class="space-y-3 text-xs text-slate-300">
-        <p>Configure your Google Gemini API key to enable multimodal vision audits and live LLM multi-agent reasoning.</p>
-        <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy..." class="w-full bg-charcoal-900 border border-slate-700 rounded-xl p-3 text-white outline-none focus:border-emerald-500 font-mono text-xs">
-        <p class="text-[11px] text-slate-400">* Leave blank to run with Nirmala Amritvayu's embedded scientific heuristic domain engine!</p>
+        <p>Configure your Google Gemini API key server-side in memory to enable multimodal vision audits and live LLM multi-agent reasoning. Keys are never stored in browser storage.</p>
+        <label for="geminiApiKeyInput" class="sr-only">Google Gemini API Key</label>
+        <input type="password" id="geminiApiKeyInput" aria-label="Google Gemini API Key" autocomplete="off" placeholder="AIzaSy..." class="w-full bg-charcoal-900 border border-slate-700 rounded-xl p-3 text-white placeholder-slate-400 outline-none focus:border-emerald-500 font-mono text-xs">
+        <p class="text-[11px] text-slate-400">* Leave blank to run with Nirmala Amritvayu's embedded scientific heuristic domain engine.</p>
       </div>
       <div class="flex justify-end space-x-2 pt-2">
-        <button id="cancelApiKeyBtn" class="px-4 py-2 rounded-xl text-xs text-slate-300">Cancel</button>
-        <button id="saveApiKeyBtn" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">Save</button>
+        <button type="button" id="cancelApiKeyBtn" class="px-4 py-2 rounded-xl text-xs text-slate-300">Cancel</button>
+        <button type="button" id="saveApiKeyBtn" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">Save</button>
       </div>
     </div>
   </div>
 
   <!-- TRACKER RESET CONFIRMATION MODAL -->
-  <div id="trackerResetModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+  <div id="trackerResetModal" role="dialog" aria-modal="true" aria-labelledby="trackerResetModalTitle" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="command-card rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
       <div class="flex items-center space-x-3 text-amber-400">
-        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
-        <h3 class="font-bold text-white text-base">Reset Tracker Progress?</h3>
+        <i data-lucide="alert-triangle" aria-hidden="true" class="w-6 h-6"></i>
+        <h3 id="trackerResetModalTitle" class="font-bold text-white text-base">Reset Tracker Progress?</h3>
       </div>
       <p class="text-xs text-slate-300 leading-relaxed">
         This will reset all task checkmarks, status overrides, and timestamps back to the default factory state. Are you sure you want to proceed?
       </p>
       <div class="flex justify-end space-x-2 pt-2">
-        <button onclick="closeTrackerResetModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">
+        <button type="button" onclick="closeTrackerResetModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">
           Cancel
         </button>
-        <button onclick="executeTrackerReset()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-lg shadow-red-600/30">
+        <button type="button" onclick="executeTrackerReset()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-lg shadow-red-600/30">
           Yes, Reset
         </button>
       </div>

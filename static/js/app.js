@@ -109,10 +109,71 @@ const state = {
   visionImageBase64: null
 };
 
+let lastFocusedElement = null;
+
+function escapeHtml(text) {
+  const div = document.createElement("div");
+  div.textContent = text == null ? "" : String(text);
+  return div.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function showToast(message, isError = false) {
+  const toast = document.getElementById("appToast");
+  const announcer = document.getElementById("a11yLiveAnnouncer");
+  if (announcer) announcer.textContent = message;
+  if (!toast) return;
+  toast.textContent = message;
+  toast.className = isError
+    ? "fixed bottom-5 right-5 z-[90] max-w-sm px-4 py-3 rounded-xl bg-red-950 border border-red-500/60 text-red-100 text-xs font-semibold shadow-2xl"
+    : "fixed bottom-5 right-5 z-[90] max-w-sm px-4 py-3 rounded-xl bg-slate-900 border border-emerald-500/50 text-slate-100 text-xs font-semibold shadow-2xl";
+  setTimeout(() => {
+    toast.classList.add("hidden");
+  }, 4000);
+}
+
+function openModalById(modalId, focusSelector = "input, button") {
+  const modal = document.getElementById(modalId);
+  if (!modal) return;
+  lastFocusedElement = document.activeElement;
+  modal.classList.remove("hidden");
+  const focusTarget = modal.querySelector(focusSelector);
+  if (focusTarget) setTimeout(() => focusTarget.focus(), 20);
+}
+
+function closeModalById(modalId) {
+  const modal = document.getElementById(modalId);
+  if (!modal || modal.classList.contains("hidden")) return;
+  modal.classList.add("hidden");
+  if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
+    lastFocusedElement.focus();
+    lastFocusedElement = null;
+  }
+}
+
+function initA11yGlobalListeners() {
+  const modalIds = ["offlineModal", "addMemberModal", "apiKeyModal", "trackerResetModal"];
+  modalIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("click", (e) => {
+        if (e.target === el) closeModalById(id);
+      });
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      modalIds.forEach(id => closeModalById(id));
+      closeMobileSidebar();
+    }
+  });
+}
+
 // Application Bootstrap
 document.addEventListener("DOMContentLoaded", () => {
   initLucide();
   initTabs();
+  initA11yGlobalListeners();
   populateCitySelect();
   updateDashboardData(state.currentCity);
   initMultiAgentCommandCentre();
@@ -124,6 +185,7 @@ document.addEventListener("DOMContentLoaded", () => {
   updateCommunityChallengeData();
   initVisionUpload();
   initChat();
+  initApiKeyModal();
   initSpeechRecognition();
   cacheOfflineData();
 });
@@ -134,12 +196,13 @@ function initLucide() {
   }
 }
 
-// Tab Switching
+// Tab Switching with full ARIA role/selection synchronization
 function switchTab(tabId) {
   document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
   document.querySelectorAll(".nav-tab").forEach(el => {
     el.classList.remove("active", "text-emerald-400", "bg-emerald-950/40", "border-emerald-500/30");
     el.classList.add("text-slate-400");
+    el.setAttribute("aria-selected", "false");
   });
 
   const targetContent = document.getElementById(`tab-${tabId}`);
@@ -149,15 +212,14 @@ function switchTab(tabId) {
   if (targetBtn) {
     targetBtn.classList.add("active", "text-emerald-400", "bg-emerald-950/40", "border-emerald-500/30");
     targetBtn.classList.remove("text-slate-400");
+    targetBtn.setAttribute("aria-selected", "true");
   }
 
   // Sync sidebar navigation links
   document.querySelectorAll(".sidebar-link").forEach(el => {
-    if (el.getAttribute("data-tab") === tabId) {
-      el.classList.add("active");
-    } else {
-      el.classList.remove("active");
-    }
+    const isMatch = el.getAttribute("data-tab") === tabId;
+    el.classList.toggle("active", isMatch);
+    el.setAttribute("aria-selected", isMatch ? "true" : "false");
   });
 
   initLucide();
@@ -176,12 +238,14 @@ function switchTab(tabId) {
 function toggleSidebar() {
   const sidebar = document.getElementById("commandSidebar");
   const overlay = document.getElementById("sidebarOverlay");
+  const toggleBtn = document.getElementById("sidebarToggleBtn");
   if (!sidebar) return;
-  if (window.innerWidth < 1024) {
-    sidebar.classList.toggle("hidden");
-    if (overlay) overlay.classList.toggle("hidden");
-  } else {
-    sidebar.classList.toggle("hidden");
+  const isNowHidden = sidebar.classList.toggle("hidden");
+  if (window.innerWidth < 1024 && overlay) {
+    overlay.classList.toggle("hidden", isNowHidden);
+  }
+  if (toggleBtn) {
+    toggleBtn.setAttribute("aria-expanded", isNowHidden ? "false" : "true");
   }
 }
 
@@ -189,8 +253,10 @@ function closeMobileSidebar() {
   if (window.innerWidth < 1024) {
     const sidebar = document.getElementById("commandSidebar");
     const overlay = document.getElementById("sidebarOverlay");
+    const toggleBtn = document.getElementById("sidebarToggleBtn");
     if (sidebar) sidebar.classList.add("hidden");
     if (overlay) overlay.classList.add("hidden");
+    if (toggleBtn) toggleBtn.setAttribute("aria-expanded", "false");
   }
 }
 
@@ -198,7 +264,7 @@ function initTabs() {
   document.querySelectorAll(".nav-tab").forEach(btn => {
     btn.addEventListener("click", () => {
       const tab = btn.getAttribute("data-tab");
-      switchTab(tab);
+      if (tab) switchTab(tab);
     });
   });
 
@@ -241,6 +307,22 @@ function aqiToPm25(aqi) {
   if (aqi <= 300) return 150.5 + (aqi - 200) * 1.0;
   if (aqi <= 400) return 250.5 + (aqi - 300) * 1.0;
   return 350.5 + (aqi - 400) * 1.5;
+}
+
+function calculateRespiratoryRate(age) {
+  if (age <= 2) return 0.35;
+  if (age <= 6) return 0.45;
+  if (age <= 12) return 0.60;
+  return age >= 68 ? 0.65 : 0.75;
+}
+
+async function postJson(url, payload) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  return res.ok ? await res.json() : null;
 }
 
 function updateDashboardData(cityName) {
@@ -406,6 +488,34 @@ function renderDiurnalChart(curve) {
   });
 }
 
+function renderAgentCardsHtml(agentsList) {
+  return agentsList.map(a => `
+    <div class="command-card rounded-2xl p-4 border border-slate-800 space-y-3 shadow-lg hover:border-slate-700 transition">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-2">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center" aria-hidden="true">
+            <i data-lucide="${escapeHtml(a.icon || "cpu")}" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-xs font-bold text-white leading-tight">${escapeHtml(a.name)}</h3>
+            <span class="text-[10px] text-slate-400 block" lang="hi">${escapeHtml(a.hindi_name || a.hindi || "")}</span>
+          </div>
+        </div>
+        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
+          ${escapeHtml(a.status)} (${Number(a.confidence_pct ?? a.confidence ?? 95)}%)
+        </span>
+      </div>
+      <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80 text-[11px] text-slate-300 leading-relaxed">
+        ${escapeHtml(a.latest_insight || a.insight || "")}
+      </div>
+      <div class="flex justify-between items-center text-[10px] text-slate-400 font-mono">
+        <span>Domain: ${escapeHtml(a.domain)}</span>
+        <span class="text-emerald-400 font-bold">100% In Consensus</span>
+      </div>
+    </div>
+  `).join("");
+}
+
 // Multi-Agent AI Command Centre
 async function initMultiAgentCommandCentre() {
   const grid = document.getElementById("agentCardsGrid");
@@ -424,35 +534,11 @@ async function initMultiAgentCommandCentre() {
       const data = await res.json();
       if (data.agents && data.agents.length > 0) {
         if (threatBadge) threatBadge.textContent = data.consensus_threat_level;
-        grid.innerHTML = data.agents.map(a => `
-          <div class="command-card rounded-2xl p-4 border border-slate-800 space-y-3 shadow-lg hover:border-slate-700 transition">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center space-x-2">
-                <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-                  <i data-lucide="${a.icon || 'cpu'}" class="w-4 h-4"></i>
-                </div>
-                <div>
-                  <h4 class="text-xs font-bold text-white leading-tight">${a.name}</h4>
-                  <span class="text-[10px] text-slate-400 block">${a.hindi_name}</span>
-                </div>
-              </div>
-              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
-                ${a.status} (${a.confidence_pct}%)
-              </span>
-            </div>
-            <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80 text-[11px] text-slate-300 leading-relaxed">
-              ${a.latest_insight}
-            </div>
-            <div class="flex justify-between items-center text-[10px] text-slate-500 font-mono">
-              <span>Domain: ${a.domain}</span>
-              <span class="text-emerald-400 font-bold">100% In Consensus</span>
-            </div>
-          </div>
-        `).join("");
+        grid.innerHTML = renderAgentCardsHtml(data.agents);
 
         if (tracesBox && data.reasoning_traces && data.reasoning_traces.length > 0) {
           tracesBox.innerHTML = data.reasoning_traces.map(trace => `
-            <div><span class="text-slate-500">[SYNC]</span> ${trace}</div>
+            <div><span class="text-slate-400">[SYNC]</span> ${escapeHtml(trace)}</div>
           `).join("");
         }
         initLucide();
@@ -467,115 +553,77 @@ async function initMultiAgentCommandCentre() {
     {
       name: "Prana-Samanvayak (Master Orchestrator)",
       hindi: "प्राण-समन्वयक (मुख्य नियंत्रक)",
-      role: "Cross-Domain Consensus & Action Synthesis",
       domain: "Autonomous Multi-Agent Orchestration",
       confidence: 98,
       status: "Active",
-      color: "cyan",
       insight: `Synthesizing 6 specialist inputs for ${state.currentCity}. Locking bedroom sanctuary at 5+ ACH.`,
       icon: "cpu"
     },
     {
       name: "Pediatric & Pulmonology Shield",
       hindi: "बाल एवं श्वसन रक्षा विशेषज्ञ",
-      role: "Alveolar Protection & Inhalation Dosimetry",
       domain: "Pediatric Pulmonology",
       confidence: 96,
       status: "Active",
-      color: "red",
       insight: `Children breathing ~${Math.round(pm25 * 0.45)} µg PM2.5/hr unshielded. Strict morning sport cancellation ordered.`,
       icon: "baby"
     },
     {
       name: "IAQ Aerodynamics Engineer",
       hindi: "वायु-यांत्रिकी एवं शुद्धिकरण विशेषज्ञ",
-      role: "CADR Physics & Corsi-Rosenthal Sizing",
       domain: "Fluid Mechanics & HVAC",
       confidence: 95,
       status: "Active",
-      color: "emerald",
-      insight: `Target CADR: 380 CFM. Adding a 14-inch circular cardboard shroud eliminates blade vortex backflow (+22% CADR).`,
+      insight: "Target CADR: 380 CFM. Adding a 14-inch circular cardboard shroud eliminates blade vortex backflow (+22% CADR).",
       icon: "wind"
     },
     {
       name: "Atmospheric Inversion Specialist",
       hindi: "मौसम एवं व्युत्क्रमण विशेषज्ञ",
-      role: "Planetary Boundary Layer & Inversion Tracking",
       domain: "Urban Meteorology",
       confidence: 97,
       status: "Active",
-      color: "amber",
-      insight: `Thermal boundary layer trapped at 110m. Rapid convective ventilation permitted only between 12:30 PM & 3:30 PM.`,
+      insight: "Thermal boundary layer trapped at 110m. Rapid convective ventilation permitted only between 12:30 PM & 3:30 PM.",
       icon: "cloud-sun"
     },
     {
       name: "Safe Mobility Route Navigator",
       hindi: "सुरक्षित गतिशीलता योजनाकार",
-      role: "Exposure Minimization & Transit Rerouting",
       domain: "Urban Transit Planning",
       confidence: 92,
       status: "Active",
-      color: "blue",
-      insight: `Underground Metro reroute cuts commute inhalation exposure by 76% versus open Arterial Highway.`,
+      insight: "Underground Metro reroute cuts commute inhalation exposure by 76% versus open Arterial Highway.",
       icon: "navigation"
     },
     {
       name: "Toxicology & Biomarker Estimator",
       hindi: "विष विज्ञान एवं फेफड़ा भार विश्लेषक",
-      role: "Cigarette Equivalence & Alveolar Deposition",
       domain: "Inhalation Toxicology",
       confidence: 94,
       status: "Active",
-      color: "purple",
       insight: `Ambient 24h burden equals smoking ${(pm25 / 22.0).toFixed(1)} toxic cigarettes today per unshielded person.`,
       icon: "activity"
     },
     {
       name: "Community Collective Action Lead",
       hindi: "सामुदायिक कार्यदल एवं सहभागिता",
-      role: "Society Drives & Anti-Stubble Watch",
       domain: "Community Mobilization",
       confidence: 91,
       status: "Active",
-      color: "teal",
-      insight: `Active school-pool cluster preventing 18 idling diesel vehicles at residential gates.`,
+      insight: "Active school-pool cluster preventing 18 idling diesel vehicles at residential gates.",
       icon: "users"
     }
   ];
 
-  grid.innerHTML = agents.map(a => `
-    <div class="command-card rounded-2xl p-4 border border-slate-800 space-y-3 shadow-lg hover:border-slate-700 transition">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center space-x-2">
-          <div class="w-8 h-8 rounded-lg bg-${a.color}-500/10 text-${a.color}-400 flex items-center justify-center">
-            <i data-lucide="${a.icon}" class="w-4 h-4"></i>
-          </div>
-          <div>
-            <h4 class="text-xs font-bold text-white leading-tight">${a.name}</h4>
-            <span class="text-[10px] text-slate-400 block">${a.hindi}</span>
-          </div>
-        </div>
-        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
-          ${a.status} (${a.confidence}%)
-        </span>
-      </div>
-      <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80 text-[11px] text-slate-300 leading-relaxed">
-        ${a.insight}
-      </div>
-      <div class="flex justify-between items-center text-[10px] text-slate-500 font-mono">
-        <span>Domain: ${a.domain}</span>
-        <span class="text-emerald-400 font-bold">100% In Consensus</span>
-      </div>
-    </div>
-  `).join("");
+  grid.innerHTML = renderAgentCardsHtml(agents);
 
   if (tracesBox) {
     tracesBox.innerHTML = `
-      <div><span class="text-slate-500">[09:50 AM]</span> <strong class="text-amber-400">Inversion Specialist:</strong> Boundary layer height confirmed at 110m. Nocturnal soot stagnant.</div>
-      <div><span class="text-slate-500">[09:52 AM]</span> <strong class="text-red-400">Pulmonology Shield:</strong> Calculated infant alveolar risk tier as 'Extreme'. School bus windows must stay sealed.</div>
-      <div><span class="text-slate-500">[09:54 AM]</span> <strong class="text-emerald-400">IAQ Aerodynamics:</strong> Verified 4-filter Corsi-Rosenthal unit ACH at 5.4. Shroud optimization +22%.</div>
-      <div><span class="text-slate-500">[09:56 AM]</span> <strong class="text-blue-400">Route Navigator:</strong> Mapped Metro line transit. Avoided 46 µg PM2.5 compared to Arterial Highway.</div>
-      <div><span class="text-slate-500">[09:58 AM]</span> <strong class="text-cyan-400">Master Orchestrator:</strong> Consensus locked at 96%. Syncing Digital Twin and Family Dosimetry.</div>
+      <div><span class="text-slate-400">[09:50 AM]</span> <strong class="text-amber-400">Inversion Specialist:</strong> Boundary layer height confirmed at 110m. Nocturnal soot stagnant.</div>
+      <div><span class="text-slate-400">[09:52 AM]</span> <strong class="text-red-300">Pulmonology Shield:</strong> Calculated infant alveolar risk tier as 'Extreme'. School bus windows must stay sealed.</div>
+      <div><span class="text-slate-400">[09:54 AM]</span> <strong class="text-emerald-400">IAQ Aerodynamics:</strong> Verified 4-filter Corsi-Rosenthal unit ACH at 5.4. Shroud optimization +22%.</div>
+      <div><span class="text-slate-400">[09:56 AM]</span> <strong class="text-blue-300">Route Navigator:</strong> Mapped Metro line transit. Avoided 46 µg PM2.5 compared to Arterial Highway.</div>
+      <div><span class="text-slate-400">[09:58 AM]</span> <strong class="text-cyan-300">Master Orchestrator:</strong> Consensus locked at 96%. Syncing Digital Twin and Family Dosimetry.</div>
     `;
   }
   initLucide();
@@ -593,8 +641,9 @@ function renderFamilyGuardian() {
   const indoorPm25 = pm25 * sealFactor * purifierFactor;
 
   container.innerHTML = state.householdProfile.members.map(m => {
-    const respRate = m.age <= 2 ? 0.35 : (m.age <= 6 ? 0.45 : (m.age <= 12 ? 0.60 : (m.age >= 68 ? 0.65 : 0.75)));
-    const outHrs = m.daily_outdoor_hours || 2.0;
+    const safeAge = Math.max(0, Math.min(120, Number(m.age) || 0));
+    const respRate = calculateRespiratoryRate(safeAge);
+    const outHrs = Math.max(0, Math.min(24, Number(m.daily_outdoor_hours) || 2.0));
     const inHrs = Math.max(0, 24 - outHrs);
 
     const baseDose = Math.round((outHrs * respRate * pm25) + (inHrs * respRate * pm25 * sealFactor));
@@ -605,20 +654,23 @@ function renderFamilyGuardian() {
     let tierBadge = "bg-slate-800 text-slate-300 border-slate-700";
     let tierText = "Standard Adult";
     if (m.is_asthmatic) { tierBadge = "bg-red-950 text-red-300 border-red-800"; tierText = "Asthmatic (High Susceptibility)"; }
-    else if (m.age <= 6) { tierBadge = "bg-amber-950 text-amber-300 border-amber-800"; tierText = "Pediatric (Developing Alveoli)"; }
-    else if (m.age >= 68) { tierBadge = "bg-purple-950 text-purple-300 border-purple-800"; tierText = "Geriatric (Cardiovascular Risk)"; }
+    else if (safeAge <= 6) { tierBadge = "bg-amber-950 text-amber-300 border-amber-800"; tierText = "Pediatric (Developing Alveoli)"; }
+    else if (safeAge >= 68) { tierBadge = "bg-purple-950 text-purple-300 border-purple-800"; tierText = "Geriatric (Cardiovascular Risk)"; }
+
+    const safeName = escapeHtml(m.name);
+    const safeId = escapeHtml(m.id);
 
     return `
       <div class="command-card rounded-2xl p-4 border border-slate-800 space-y-3 shadow-lg relative">
-        <button onclick="removeFamilyMember('${m.id}')" class="absolute top-3 right-3 text-slate-500 hover:text-red-400 text-xs" title="Remove Member">✕</button>
+        <button type="button" onclick="removeFamilyMember('${safeId}')" aria-label="Remove ${safeName} from family shield" class="absolute top-3 right-3 text-slate-400 hover:text-red-300 text-xs p-1 rounded" title="Remove Member">✕</button>
         <div class="flex items-center space-x-2.5">
-          <div class="w-9 h-9 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center font-bold">
-            ${m.age}y
+          <div class="w-9 h-9 rounded-xl bg-red-500/10 text-red-300 flex items-center justify-center font-bold">
+            ${safeAge}y
           </div>
           <div>
-            <h4 class="font-bold text-white text-sm leading-tight">${m.name}</h4>
+            <h3 class="font-bold text-white text-sm leading-tight">${safeName}</h3>
             <span class="text-[10px] px-2 py-0.5 rounded-full border ${tierBadge} font-bold inline-block mt-0.5">
-              ${tierText}
+              ${escapeHtml(tierText)}
             </span>
           </div>
         </div>
@@ -626,7 +678,7 @@ function renderFamilyGuardian() {
         <div class="grid grid-cols-2 gap-2 text-center text-xs pt-1">
           <div class="p-2 rounded-xl bg-slate-900 border border-slate-800">
             <span class="text-[10px] text-slate-400 block">Daily Inhaled</span>
-            <span class="font-mono font-bold text-red-400">${shieldedDose} µg</span>
+            <span class="font-mono font-bold text-red-300">${shieldedDose} µg</span>
           </div>
           <div class="p-2 rounded-xl bg-emerald-950/40 border border-emerald-500/40">
             <span class="text-[10px] text-emerald-300 block">Mass Saved</span>
@@ -651,15 +703,18 @@ function renderFamilyGuardian() {
 }
 
 function openAddMemberModal() {
-  document.getElementById("addMemberModal")?.classList.remove("hidden");
+  openModalById("addMemberModal", "#newMemberName");
 }
 function closeAddMemberModal() {
-  document.getElementById("addMemberModal")?.classList.add("hidden");
+  closeModalById("addMemberModal");
 }
 function saveNewFamilyMember() {
-  const name = document.getElementById("newMemberName")?.value.trim() || "Family Member";
-  const age = parseInt(document.getElementById("newMemberAge")?.value || 8);
-  const outHrs = parseFloat(document.getElementById("newMemberOutdoor")?.value || 2.0);
+  const rawName = (document.getElementById("newMemberName")?.value || "").trim().slice(0, 80);
+  const name = rawName || "Family Member";
+  const parsedAge = parseInt(document.getElementById("newMemberAge")?.value || "8", 10);
+  const age = Math.max(0, Math.min(120, Number.isNaN(parsedAge) ? 8 : parsedAge));
+  const parsedOut = parseFloat(document.getElementById("newMemberOutdoor")?.value || "2.0");
+  const outHrs = Math.max(0, Math.min(24, Number.isNaN(parsedOut) ? 2.0 : parsedOut));
   const isAsthma = document.getElementById("newMemberAsthma")?.checked || false;
   const isCardiac = document.getElementById("newMemberCardiac")?.checked || false;
   const isPregnant = document.getElementById("newMemberPregnant")?.checked || false;
@@ -674,8 +729,11 @@ function saveNewFamilyMember() {
     daily_outdoor_hours: outHrs
   });
 
+  const nameInput = document.getElementById("newMemberName");
+  if (nameInput) nameInput.value = "";
   closeAddMemberModal();
   renderFamilyGuardian();
+  showToast(`Added ${name} to Family Air Guardian.`);
 }
 function removeFamilyMember(id) {
   state.householdProfile.members = state.householdProfile.members.filter(m => m.id !== id);
@@ -694,9 +752,13 @@ function setSimSeal(val, btn) {
   document.querySelectorAll(".sim-seal-btn").forEach(b => {
     b.classList.remove("active", "border-emerald-500", "text-emerald-400", "bg-slate-800");
     b.classList.add("bg-slate-900", "text-slate-400", "border-slate-800");
+    b.setAttribute("aria-pressed", "false");
   });
-  btn.classList.add("active", "border-emerald-500", "text-emerald-400", "bg-slate-800");
-  btn.classList.remove("bg-slate-900", "text-slate-400", "border-slate-800");
+  if (btn) {
+    btn.classList.add("active", "border-emerald-500", "text-emerald-400", "bg-slate-800");
+    btn.classList.remove("bg-slate-900", "text-slate-400", "border-slate-800");
+    btn.setAttribute("aria-pressed", "true");
+  }
   runWhatIfSimulation();
 }
 
@@ -975,19 +1037,19 @@ async function renderAdaptiveRoutineTimeline() {
             <div class="command-card rounded-2xl p-4 border ${borderClass} space-y-3 shadow-lg hover:border-slate-700 transition">
               <div class="flex items-center justify-between pb-2 border-b border-slate-800/60">
                 <div class="flex items-center space-x-2">
-                  <span class="w-2.5 h-2.5 rounded-full ${dotClass}"></span>
-                  <h3 class="font-bold text-white text-xs">${slot.activity_type}</h3>
+                  <span class="w-2.5 h-2.5 rounded-full ${dotClass}" aria-hidden="true"></span>
+                  <h3 class="font-bold text-white text-xs">${escapeHtml(slot.activity_type)}</h3>
                 </div>
-                <span class="text-[11px] font-mono font-bold text-slate-400">${slot.time_range}</span>
+                <span class="text-[11px] font-mono font-bold text-slate-400">${escapeHtml(slot.time_range)}</span>
               </div>
               <div class="space-y-2 text-xs text-slate-300">
                 <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80">
                   <strong class="text-emerald-400 block mb-0.5">Low-Emission Protocol:</strong>
-                  ${slot.low_emission_recommendation}
+                  ${escapeHtml(slot.low_emission_recommendation)}
                 </div>
                 <div class="p-2 rounded-xl bg-slate-900/60 border border-slate-800/40 flex justify-between text-[11px]">
-                  <span class="text-slate-400">Atmosphere: ${slot.smog_inversion_status}</span>
-                  <span class="text-emerald-400 font-bold">-${slot.avoided_inhalation_ug} µg PM2.5</span>
+                  <span class="text-slate-400">Atmosphere: ${escapeHtml(slot.smog_inversion_status)}</span>
+                  <span class="text-emerald-400 font-bold">-${Number(slot.avoided_inhalation_ug) || 0} µg PM2.5</span>
                 </div>
               </div>
             </div>
@@ -1068,47 +1130,51 @@ async function renderAdaptiveRoutineTimeline() {
   initLucide();
 }
 
+const SOCIETY_CHALLENGE_METRICS = {
+  Greenview: { score: "84 / 100", carpools: "18 Vans", purifiers: "42 Units", reports: "14 Cases" },
+  DPS: { score: "91 / 100", carpools: "34 Buses", purifiers: "68 Units", reports: "22 Cases" },
+  default: { score: "76 / 100", carpools: "12 Vans", purifiers: "28 Units", reports: "9 Cases" }
+};
+
 // Community Challenge & Society Data
 function updateCommunityChallengeData() {
   const soc = document.getElementById("societySelect")?.value || "Greenview Heights RWA";
-  const score = document.getElementById("commShieldScore");
-  const carpools = document.getElementById("commCarpools");
-  const purifiers = document.getElementById("commPurifiers");
-  const reports = document.getElementById("commReports");
+  const matchedKey = Object.keys(SOCIETY_CHALLENGE_METRICS).find(k => k !== "default" && soc.includes(k)) || "default";
+  const metrics = SOCIETY_CHALLENGE_METRICS[matchedKey];
 
-  if (soc.includes("Greenview")) {
-    if (score) score.textContent = "84 / 100";
-    if (carpools) carpools.textContent = "18 Vans";
-    if (purifiers) purifiers.textContent = "42 Units";
-    if (reports) reports.textContent = "14 Cases";
-  } else if (soc.includes("DPS")) {
-    if (score) score.textContent = "91 / 100";
-    if (carpools) carpools.textContent = "34 Buses";
-    if (purifiers) purifiers.textContent = "68 Units";
-    if (reports) reports.textContent = "22 Cases";
-  } else {
-    if (score) score.textContent = "76 / 100";
-    if (carpools) carpools.textContent = "12 Vans";
-    if (purifiers) purifiers.textContent = "28 Units";
-    if (reports) reports.textContent = "9 Cases";
-  }
+  const targets = {
+    commShieldScore: metrics.score,
+    commCarpools: metrics.carpools,
+    commPurifiers: metrics.purifiers,
+    commReports: metrics.reports
+  };
+  Object.entries(targets).forEach(([elId, textVal]) => {
+    const el = document.getElementById(elId);
+    if (el) el.textContent = textVal;
+  });
 }
 
 function submitCommunityReport() {
-  const loc = document.getElementById("commReportLoc")?.value.trim();
+  const input = document.getElementById("commReportLoc");
+  const loc = (input?.value || "").trim().slice(0, 150);
   if (!loc) {
-    alert("Please enter a street or landmark.");
+    showToast("Please enter a street or landmark.", true);
+    if (input) input.focus();
     return;
   }
   const notice = `⚠️ URGENT ANTI-SMOG NOTICE\nLocation: ${loc}\nViolation: Open waste / biomass burning\nReported via Nirmala Amritvayu Community Watch\nTimestamp: ${new Date().toLocaleString()}`;
-  navigator.clipboard.writeText(notice);
-  alert("Anti-Smog report notice copied to clipboard! Ready to paste into municipal hotline or RWA group.");
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(notice).catch(() => {});
+  }
+  showToast("Anti-Smog notice copied cleanly! Ready to paste to municipal hotline.");
 }
 
 function copyCarpoolTemplate() {
   const tpl = `🚗 Neighborhood School-Pool & Clean Commute Cluster\nHi Neighbors! AQI is currently hazardous. To protect our children from toxic vehicle exhaust at school gates, we are organizing a shared school-pool. 4 kids per carpool = 75% fewer idling tailpipe emissions at the school entrance! Reply to join our route.`;
-  navigator.clipboard.writeText(tpl);
-  alert("WhatsApp school-pool invitation copied to clipboard!");
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(tpl).catch(() => {});
+  }
+  showToast("School-pool invitation copied to clipboard.");
 }
 
 // Hindi Voice Assistant (Web Speech Recognition & Synthesis)
@@ -1158,7 +1224,7 @@ function resetMicBtn() {
 
 function toggleSpeechRecognition() {
   if (!state.recognition) {
-    alert("Speech recognition is not supported in this browser. Please use Google Chrome or Microsoft Edge.");
+    showToast("Speech recognition is not supported in this browser. Use Chrome or Edge.", true);
     return;
   }
   if (state.isRecording) {
@@ -1172,33 +1238,57 @@ function toggleSpeechRecognition() {
   }
 }
 
+function toggleAudioSynthesis() {
+  state.audioEnabled = !state.audioEnabled;
+  const audioBtn = document.getElementById("toggleAudioBtn");
+  const audioText = document.getElementById("audioStatusText");
+  if (audioText) audioText.textContent = state.audioEnabled ? "आवाज: चालू" : "आवाज: बंद";
+  if (audioBtn) audioBtn.setAttribute("aria-pressed", state.audioEnabled ? "true" : "false");
+  if (!state.audioEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
+}
+
+function askQuickPrompt(msg) {
+  if (!msg) return;
+  switchTab("copilot");
+  handleSendMessage(msg);
+}
+
 function startHindiVoicePrompt() {
   const greeting = "नमस्ते! मैं निर्मला अमृतवायु सहायक हूँ। प्रदूषण से बचाव के लिए आप मुझसे हिंदी में पूछ सकते हैं।";
   speakResponse(greeting);
 }
 
-function getHindiResponse(query) {
-  const q = query.toLowerCase();
-  const aqi = state.currentAqi;
-
-  if (q.includes("बच्च") || q.includes("बालक") || q.includes("शिशु") || q.includes("खेल") || q.includes("kid") || q.includes("child") || q.includes("baby")) {
-    return `**बाल एवं श्वसन सुरक्षा प्रोटोकॉल (वर्तमान AQI: ${aqi})**\n\n1. **सुबह खेलना बंद रखें**: सुबह 6:00 से 10:30 बजे तक प्रदूषण जमीन के पास फंसा रहता है। बच्चों को बाहर कतई न जाने दें।\n2. **प्रमाणित N95 मास्क**: यदि स्कूल जाना आवश्यक हो तो अच्छी तरह फिट होने वाला N95 मास्क पहनाएं।\n3. **कमरे को सुरक्षित बनाएं**: बेडरूम में DIY या HEPA प्यूरीफायर चलाएं और खिड़कियों के नीचे गीला तौलिया लगाएं।`;
-  } else if (q.includes("प्यूरीफायर") || q.includes("फिल्टर") || q.includes("सस्ता") || q.includes("purifier") || q.includes("box fan") || q.includes("diy")) {
-    return `**सस्ता DIY एयर प्यूरीफायर (Corsi-Rosenthal Box)**\n\nआप मात्र ₹3,500 से ₹4,000 में 20 इंच के बॉक्स फैन और 4 MERV-13 फिल्टरों से 400+ CADR का प्यूरीफायर बना सकते हैं:\n\n1. चारों फिल्टरों को चौकोर बॉक्स की तरह टेप से जोड़ें (तीर अंदर की तरफ)।\n2. ऊपर बॉक्स फैन को बाहर की ओर हवा फेंकते हुए लगाएं।\n3. फैन के आगे 14 इंच का गोल कार्डबोर्ड श्राउड लगाने से हवा की गति 20% बढ़ जाती है!`;
-  } else if (q.includes("खिड़की") || q.includes("हवा") || q.includes("समय") || q.includes("window") || q.includes("ventilate")) {
-    return `**हवा बदलने का सबसे सुरक्षित समय (Inversion Window)**\n\nवर्तमान AQI ${aqi} पर सुबह खिड़की खोलना खतरनाक है। आज घर की हवा बदलने का सर्वोत्तम समय **दोपहर 12:30 से 3:30 बजे** के बीच है। केवल 15 मिनट के लिए आमने-सामने की खिड़कियां खोलें और तुरंत बंद करके प्यूरीफायर चलाएं।`;
-  } else if (q.includes("खाना") || q.includes("रसोई") || q.includes("धुआं") || q.includes("cook") || q.includes("fry")) {
-    return `**रसोई धुआं नियंत्रण नियम**\n\n1. खाना शुरू करने से **2 मिनट पहले एग्जॉस्ट फैन** ऑन करें।\n2. रसोई का दरवाजा बंद रखें ताकि धुआं बेडरूम में न जाए।\n3. तलते समय बर्तनों पर ढक्कन रखें।`;
-  } else {
-    return `**निर्मला अमृतवायु दैनिक सुरक्षा सलाह (AQI: ${aqi})**\n\n1. घर में सूखे झाड़ू के बजाय **गीला पोंछा** लगाएं।\n2. अगरबत्ती या मच्छर भगाने वाली कॉइल न जलाएं।\n3. बाहर जाते समय **N95 मास्क** का प्रयोग करें और मेट्रो या साझा वाहन चुनें।`;
+const HINDI_TOPIC_RESPONSES = [
+  {
+    keywords: ["बच्च", "बालक", "शिशु", "खेल", "kid", "child", "baby"],
+    template: (aqi) => `**बाल एवं श्वसन सुरक्षा प्रोटोकॉल (वर्तमान AQI: ${aqi})**\n\n1. **सुबह खेलना बंद रखें**: सुबह 6:00 से 10:30 बजे तक प्रदूषण जमीन के पास फंसा रहता है। बच्चों को बाहर कतई न जाने दें।\n2. **प्रमाणित N95 मास्क**: यदि स्कूल जाना आवश्यक हो तो अच्छी तरह फिट होने वाला N95 मास्क पहनाएं।\n3. **कमरे को सुरक्षित बनाएं**: बेडरूम में DIY या HEPA प्यूरीफायर चलाएं और खिड़कियों के नीचे गीला तौलिया लगाएं।`
+  },
+  {
+    keywords: ["प्यूरीफायर", "फिल्टर", "सस्ता", "purifier", "box fan", "diy"],
+    template: () => `**सस्ता DIY एयर प्यूरीफायर (Corsi-Rosenthal Box)**\n\nआप मात्र ₹3,500 से ₹4,000 में 20 इंच के बॉक्स फैन और 4 MERV-13 फिल्टरों से 400+ CADR का प्यूरीफायर बना सकते हैं:\n\n1. चारों फिल्टरों को चौकोर बॉक्स की तरह टेप से जोड़ें (तीर अंदर की तरफ)।\n2. ऊपर बॉक्स फैन को बाहर की ओर हवा फेंकते हुए लगाएं।\n3. फैन के आगे 14 इंच का गोल कार्डबोर्ड श्राउड लगाने से हवा की गति 20% बढ़ जाती है!`
+  },
+  {
+    keywords: ["खिड़की", "हवा", "समय", "window", "ventilate"],
+    template: (aqi) => `**हवा बदलने का सबसे सुरक्षित समय (Inversion Window)**\n\nवर्तमान AQI ${aqi} पर सुबह खिड़की खोलना खतरनाक है। आज घर की हवा बदलने का सर्वोत्तम समय **दोपहर 12:30 से 3:30 बजे** के बीच है। केवल 15 मिनट के लिए आमने-सामने की खिड़कियां खोलें और तुरंत बंद करके प्यूरीफायर चलाएं।`
+  },
+  {
+    keywords: ["खाना", "रसोई", "धुआं", "cook", "fry"],
+    template: () => `**रसोई धुआं नियंत्रण नियम**\n\n1. खाना शुरू करने से **2 मिनट पहले एग्जॉस्ट फैन** ऑन करें।\n2. रसोई का दरवाजा बंद रखें ताकि धुआं बेडरूम में न जाए।\n3. तलते समय बर्तनों पर ढक्कन रखें।`
   }
+];
+
+function getHindiResponse(query) {
+  const q = String(query || "").toLowerCase();
+  const aqi = state.currentAqi;
+  const matched = HINDI_TOPIC_RESPONSES.find(topic => topic.keywords.some(kw => q.includes(kw)));
+  if (matched) return matched.template(aqi);
+  return `**निर्मला अमृतवायु दैनिक सुरक्षा सलाह (AQI: ${aqi})**\n\n1. घर में सूखे झाड़ू के बजाय **गीला पोंछा** लगाएं।\n2. अगरबत्ती या मच्छर भगाने वाली कॉइल न जलाएं।\n3. बाहर जाते समय **N95 मास्क** का प्रयोग करें और मेट्रो या साझा वाहन चुनें।`;
 }
 
 function initChat() {
   const sendBtn = document.getElementById("sendChatBtn");
   const chatInput = document.getElementById("chatInput");
   const audioBtn = document.getElementById("toggleAudioBtn");
-  const audioText = document.getElementById("audioStatusText");
 
   if (sendBtn && chatInput) {
     sendBtn.addEventListener("click", () => handleSendMessage());
@@ -1210,25 +1300,18 @@ function initChat() {
   document.querySelectorAll(".quick-chip").forEach(chip => {
     chip.addEventListener("click", () => {
       const msg = chip.getAttribute("data-msg");
-      if (msg) {
-        switchTab("copilot");
-        handleSendMessage(msg);
-      }
+      if (msg) askQuickPrompt(msg);
     });
   });
 
   if (audioBtn) {
-    audioBtn.addEventListener("click", () => {
-      state.audioEnabled = !state.audioEnabled;
-      if (audioText) audioText.textContent = state.audioEnabled ? "Voice: On" : "Voice: Off";
-      if (!state.audioEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
-    });
+    audioBtn.addEventListener("click", toggleAudioSynthesis);
   }
 }
 
 async function handleSendMessage(overrideMsg = null) {
   const chatInput = document.getElementById("chatInput");
-  const message = (overrideMsg || chatInput?.value || "").trim();
+  const message = (overrideMsg || chatInput?.value || "").trim().slice(0, 2000);
   if (!message) return;
 
   if (chatInput) chatInput.value = "";
@@ -1239,30 +1322,25 @@ async function handleSendMessage(overrideMsg = null) {
   let chatMeta = null;
 
   try {
-    const res = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message: message,
-        profile: {
-          city: state.currentCity,
-          housing_type: "Apartment (Mid/High-Rise)",
-          floor_level: 4,
-          window_sealing: "Moderate",
-          cooking_fuel: "LPG / Induction",
-          has_air_purifier: false,
-          purifier_type: "None",
-          room_area_sqft: 250,
-          ceiling_height_ft: 9.5,
-          members: state.familyMembers || []
-        },
-        current_aqi: state.currentAqi,
-        conversation_history: state.conversationHistory.slice(-4),
-        language: /[\u0900-\u097F]/.test(message) ? "hi" : "en"
-      })
+    const data = await postJson("/api/chat", {
+      message: message,
+      profile: {
+        city: state.currentCity,
+        housing_type: state.householdProfile.housing_type || "Apartment (Mid/High-Rise)",
+        floor_level: state.householdProfile.floor_level || 4,
+        window_sealing: state.householdProfile.window_sealing || "Moderate",
+        cooking_fuel: state.householdProfile.cooking_fuel || "LPG / Induction",
+        has_air_purifier: Boolean(state.householdProfile.has_air_purifier),
+        purifier_type: state.householdProfile.purifier_type || "None",
+        room_area_sqft: 250,
+        ceiling_height_ft: 9.5,
+        members: state.householdProfile.members || []
+      },
+      current_aqi: state.currentAqi,
+      conversation_history: state.conversationHistory.slice(-4),
+      language: /[\u0900-\u097F]/.test(message) ? "hi" : "en"
     });
-    if (res.ok) {
-      const data = await res.json();
+    if (data) {
       replyText = data.reply;
       chatMeta = data;
     }
@@ -1272,19 +1350,12 @@ async function handleSendMessage(overrideMsg = null) {
 
   if (!replyText) {
     try {
-      const vRes = await fetch("/api/hindi-voice-assist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query_text: message,
-          current_aqi: state.currentAqi,
-          household_city: state.currentCity
-        })
+      const vData = await postJson("/api/hindi-voice-assist", {
+        query_text: message,
+        current_aqi: state.currentAqi,
+        household_city: state.currentCity
       });
-      if (vRes.ok) {
-        const vData = await vRes.json();
-        replyText = vData.hindi_reply;
-      }
+      if (vData) replyText = vData.hindi_reply;
     } catch (vErr) {}
   }
 
@@ -1302,6 +1373,14 @@ async function handleSendMessage(overrideMsg = null) {
   }
 }
 
+function formatSafeMarkdown(rawText) {
+  return escapeHtml(rawText)
+    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\n\n/g, "<br><br>")
+    .replace(/\n(\d+\.)/g, "<br>$1")
+    .replace(/\n- /g, "<br>• ");
+}
+
 function appendChatMessage(role, content, meta = null) {
   const container = document.getElementById("chatMessages");
   if (!container) return;
@@ -1314,38 +1393,35 @@ function appendChatMessage(role, content, meta = null) {
       <div class="bg-emerald-600 text-white rounded-2xl rounded-tr-none p-3.5 max-w-xl text-xs sm:text-sm shadow-md">
         ${escapeHtml(content)}
       </div>
-      <div class="w-8 h-8 rounded-lg bg-emerald-700 flex items-center justify-center text-white shrink-0 shadow-md">
+      <div class="w-8 h-8 rounded-lg bg-emerald-700 flex items-center justify-center text-white shrink-0 shadow-md" aria-hidden="true">
         <i data-lucide="user" class="w-4 h-4"></i>
       </div>
     `;
   } else {
-    let formatted = content
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\n\n/g, '<br><br>')
-      .replace(/\n1\./g, '<br>1.')
-      .replace(/\n2\./g, '<br>2.')
-      .replace(/\n3\./g, '<br>3.')
-      .replace(/\n- /g, '<br>• ');
+    const formatted = formatSafeMarkdown(content);
 
     let metaBadges = "";
     if (meta && (meta.pm25_avoided_ug || meta.cigarettes_saved)) {
+      const avoided = Number(meta.pm25_avoided_ug) || 0;
+      const cigs = Number(meta.cigarettes_saved) || 0;
+      const toolCount = Array.isArray(meta.tool_calls_executed) ? meta.tool_calls_executed.length : 2;
       metaBadges = `
         <div class="pt-2 border-t border-slate-800 flex flex-wrap gap-2 text-[10px] font-mono">
           <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800">
-            🛡️ -${meta.pm25_avoided_ug} µg PM2.5 Avoided
+            🛡️ -${avoided} µg PM2.5 Avoided
           </span>
           <span class="px-2 py-0.5 rounded bg-cyan-950 text-cyan-400 border border-cyan-800">
-            🚬 ${meta.cigarettes_saved} Cigarettes Saved
+            🚬 ${cigs} Cigarettes Saved
           </span>
-          <span class="px-2 py-0.5 rounded bg-purple-950 text-purple-400 border border-purple-800">
-            ⚡ Tools: ${(meta.tool_calls_executed || []).length || 2} Active
+          <span class="px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800">
+            ⚡ Tools: ${toolCount || 2} Active
           </span>
         </div>
       `;
     }
 
     msgDiv.innerHTML = `
-      <div class="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white shrink-0 shadow-md">
+      <div class="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white shrink-0 shadow-md" aria-hidden="true">
         <i data-lucide="shield" class="w-4 h-4"></i>
       </div>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-none p-4 max-w-2xl text-xs sm:text-sm text-slate-200 space-y-2 shadow-sm">
@@ -1372,14 +1448,14 @@ function appendTypingIndicator() {
   div.id = id;
   div.className = "flex items-start space-x-3";
   div.innerHTML = `
-    <div class="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white shrink-0">
+    <div class="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white shrink-0" aria-hidden="true">
       <i data-lucide="shield" class="w-4 h-4"></i>
     </div>
     <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-none p-3.5 text-xs text-slate-400 flex items-center space-x-2">
-      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce"></span>
-      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce" style="animation-delay: 0.15s"></span>
-      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce" style="animation-delay: 0.3s"></span>
-      <span class="text-xs text-slate-400 font-mono ml-2">निर्मला अमृतवायु विश्लेषण कर रहा है...</span>
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce" aria-hidden="true"></span>
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce" style="animation-delay: 0.15s" aria-hidden="true"></span>
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce" style="animation-delay: 0.3s" aria-hidden="true"></span>
+      <span class="text-xs text-slate-300 font-mono ml-2">निर्मला अमृतवायु विश्लेषण कर रहा है...</span>
     </div>
   `;
   container.appendChild(div);
@@ -1394,9 +1470,9 @@ function removeTypingIndicator(id) {
 }
 
 function speakResponse(text) {
-  if (!('speechSynthesis' in window)) return;
+  if (!("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
-  const clean = text.replace(/[*#_`]/g, '').slice(0, 300);
+  const clean = text.replace(/[*#_`]/g, "").slice(0, 300);
   const utterance = new SpeechSynthesisUtterance(clean);
   utterance.lang = "hi-IN";
   utterance.rate = 1.0;
@@ -1407,6 +1483,9 @@ function speakResponse(text) {
 
   window.speechSynthesis.speak(utterance);
 }
+
+const ALLOWED_UPLOAD_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 // Vision Upload Handling
 function initVisionUpload() {
@@ -1420,16 +1499,36 @@ function initVisionUpload() {
   if (!dropZone || !fileInput) return;
 
   dropZone.addEventListener("click", () => fileInput.click());
+  dropZone.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fileInput.click();
+    }
+  });
+  dropZone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dropZone.classList.add("border-emerald-500");
+  });
+  dropZone.addEventListener("dragleave", () => {
+    dropZone.classList.remove("border-emerald-500");
+  });
+  dropZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropZone.classList.remove("border-emerald-500");
+    const file = e.dataTransfer?.files?.[0];
+    if (file) handleImageFile(file);
+  });
+
   fileInput.addEventListener("change", (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (file) handleImageFile(file);
   });
 
   if (removeBtn) {
     removeBtn.addEventListener("click", () => {
       state.visionImageBase64 = null;
-      preview.src = "";
-      previewContainer.classList.add("hidden");
+      if (preview) preview.src = "";
+      if (previewContainer) previewContainer.classList.add("hidden");
       dropZone.classList.remove("hidden");
       fileInput.value = "";
     });
@@ -1439,6 +1538,15 @@ function initVisionUpload() {
 }
 
 function handleImageFile(file) {
+  if (!ALLOWED_UPLOAD_MIMES.has(file.type)) {
+    showToast("Unsupported format. Please upload a JPG, PNG, or WebP image.", true);
+    return;
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    showToast("Image exceeds 10MB security limit. Please choose a smaller file.", true);
+    return;
+  }
+
   const reader = new FileReader();
   reader.onload = (e) => {
     state.visionImageBase64 = e.target.result;
@@ -1455,29 +1563,27 @@ function handleImageFile(file) {
 }
 
 async function executeVisionAudit() {
-  if (!state.visionImageBase64) return;
+  if (!state.visionImageBase64) {
+    showToast("Please upload a room or window image first.", true);
+    return;
+  }
   const runBtn = document.getElementById("runVisionAuditBtn");
   const auditTypeRadio = document.querySelector('input[name="visionAuditType"]:checked');
   const auditType = auditTypeRadio ? auditTypeRadio.value : "room";
 
   if (runBtn) {
     runBtn.disabled = true;
-    runBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Analyzing with Gemini Vision...</span>`;
+    runBtn.innerHTML = `<i data-lucide="loader-2" aria-hidden="true" class="w-4 h-4 animate-spin"></i><span>Analyzing with Gemini Vision...</span>`;
     initLucide();
   }
 
   try {
-    const res = await fetch("/api/vision-audit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        image_base64: state.visionImageBase64,
-        audit_type: auditType,
-        profile: state.householdProfile
-      })
+    const data = await postJson("/api/vision-audit", {
+      image_base64: state.visionImageBase64,
+      audit_type: auditType,
+      profile: state.householdProfile
     });
-    if (res.ok) {
-      const data = await res.json();
+    if (data) {
       displayVisionResults(data);
       return;
     }
@@ -1485,7 +1591,7 @@ async function executeVisionAudit() {
   finally {
     if (runBtn) {
       runBtn.disabled = false;
-      runBtn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i><span>Run Gemini Vision Inspection</span>`;
+      runBtn.innerHTML = `<i data-lucide="scan-eye" aria-hidden="true" class="w-4 h-4"></i><span>Execute Multimodal Audit</span>`;
       initLucide();
     }
   }
@@ -1512,23 +1618,21 @@ async function executeVisionAudit() {
 }
 
 function displayVisionResults(data) {
-  const placeholder = document.getElementById("visionPlaceholder");
   const content = document.getElementById("visionContent");
   const severityBadge = document.getElementById("visionSeverityBadge");
   const detectedList = document.getElementById("visionDetectedList");
   const vulnList = document.getElementById("visionVulnerabilitiesList");
   const fixesList = document.getElementById("visionFixesList");
 
-  if (placeholder) placeholder.classList.add("hidden");
   if (content) content.classList.remove("hidden");
 
   if (severityBadge) {
-    severityBadge.textContent = data.smog_or_risk_level;
+    severityBadge.textContent = data.smog_or_risk_level || "Analyzed";
     severityBadge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-800";
   }
-  if (detectedList) detectedList.innerHTML = data.detected_elements.map(item => `<li>${item}</li>`).join("");
-  if (vulnList) vulnList.innerHTML = data.critical_vulnerabilities.map(item => `<li>• ${item}</li>`).join("");
-  if (fixesList) fixesList.innerHTML = data.actionable_fixes.map(item => `<li>✓ ${item}</li>`).join("");
+  if (detectedList) detectedList.innerHTML = (data.detected_elements || []).map(item => `<li>${escapeHtml(item)}</li>`).join("");
+  if (vulnList) vulnList.innerHTML = (data.critical_vulnerabilities || []).map(item => `<li>• ${escapeHtml(item)}</li>`).join("");
+  if (fixesList) fixesList.innerHTML = (data.actionable_fixes || []).map(item => `<li>✓ ${escapeHtml(item)}</li>`).join("");
   initLucide();
 }
 
@@ -1541,48 +1645,42 @@ function cacheOfflineData() {
 }
 
 function openOfflineModal() {
-  document.getElementById("offlineModal")?.classList.remove("hidden");
+  openModalById("offlineModal", "button");
 }
 function closeOfflineModal() {
-  document.getElementById("offlineModal")?.classList.add("hidden");
+  closeModalById("offlineModal");
 }
 
-// API Key Modal
+// API Key Modal (stores key in server memory only, never in browser localStorage)
 function initApiKeyModal() {
   const openBtn = document.getElementById("openApiKeyModal");
-  const modal = document.getElementById("apiKeyModal");
   const closeBtn = document.getElementById("closeApiKeyModal");
   const cancelBtn = document.getElementById("cancelApiKeyBtn");
   const saveBtn = document.getElementById("saveApiKeyBtn");
   const input = document.getElementById("geminiApiKeyInput");
 
-  if (openBtn) openBtn.addEventListener("click", () => modal.classList.remove("hidden"));
-  if (closeBtn) closeBtn.addEventListener("click", () => modal.classList.add("hidden"));
-  if (cancelBtn) cancelBtn.addEventListener("click", () => modal.classList.add("hidden"));
+  if (openBtn) openBtn.addEventListener("click", () => openModalById("apiKeyModal", "#geminiApiKeyInput"));
+  if (closeBtn) closeBtn.addEventListener("click", () => closeModalById("apiKeyModal"));
+  if (cancelBtn) cancelBtn.addEventListener("click", () => closeModalById("apiKeyModal"));
 
   if (saveBtn) {
     saveBtn.addEventListener("click", async () => {
-      const key = input.value.trim();
-      if (!key) {
-        alert("Please enter a valid Gemini API key.");
+      const key = (input?.value || "").trim();
+      if (key.length < 8) {
+        showToast("Please enter a valid Gemini API key.", true);
         return;
       }
       try {
-        await fetch("/api/set-api-key", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ api_key: key })
-        });
+        const data = await postJson("/api/set-api-key", { api_key: key });
+        if (input) input.value = "";
+        if (data && data.status === "success") {
+          showToast("Gemini GenAI configured securely in server memory.");
+          closeModalById("apiKeyModal");
+          return;
+        }
       } catch (err) {}
-      localStorage.setItem("GEMINI_API_KEY", key);
-      alert("Gemini GenAI configured successfully!");
-      modal.classList.add("hidden");
+      if (input) input.value = "";
+      showToast("Unable to configure key while server is offline.", true);
     });
   }
-}
-
-function escapeHtml(text) {
-  const div = document.createElement("div");
-  div.textContent = text;
-  return div.innerHTML;
 }

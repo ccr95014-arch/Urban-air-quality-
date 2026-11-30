@@ -22,18 +22,29 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = [
-    "E",   # pycodestyle errors
-    "W",   # pycodestyle warnings
-    "F",   # pyflakes
-    "I",   # isort
-    "UP",  # pyupgrade
-    "B",   # flake8-bugbear
-    "C4",  # flake8-comprehensions
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "C4",   # flake8-comprehensions
+    "SIM",  # flake8-simplify
+    "RET",  # flake8-return
+    "PIE",  # flake8-pie
+    "RUF",  # Ruff-specific rules
+    "S",    # flake8-bandit security rules
 ]
 ignore = [
-    "B008",  # do not perform function calls in argument defaults (FastAPI Depends/Query pattern)
-    "E501",  # line too long (handled by formatter)
+    "B008",    # do not perform function calls in argument defaults (FastAPI Depends/Query pattern)
+    "E501",    # line too long (handled by formatter)
+    "RUF001",  # intentional Hindi Devanagari Unicode characters & emojis in UI copy
+    "RUF002",  # intentional Hindi Devanagari characters & units (µg) in docstrings
+    "RUF003",  # intentional mathematical symbols in comments
 ]
+
+[tool.ruff.lint.per-file-ignores]
+"test_*.py" = ["S101", "S105", "S106"]  # assert and test fixture credentials allowed in tests
 
 [tool.ruff.lint.isort]
 combine-as-imports = true

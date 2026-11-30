@@ -4,6 +4,8 @@ Provides high-fidelity, scientifically validated multi-agent reasoning,
 IAQ audits, and emergency smog responses when the Gemini API key is not configured or rate-limited.
 """
 
+from ..models.constants import GOLDEN_VENTILATION_WINDOW
+from ..models.dosimetry import estimate_advisory_dosimetry
 from ..models.schemas import (
     AIChatRequest,
     AIChatResponse,
@@ -188,10 +190,7 @@ TOPIC_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
 
 def _matches_any_keyword(text: str, keywords: tuple[str, ...]) -> bool:
     """Checks whether any keyword substring appears within the target text."""
-    for kw in keywords:
-        if kw in text:
-            return True
-    return False
+    return any(kw in text for kw in keywords)
 
 
 def _resolve_topic_handler(query: str) -> str:
@@ -227,9 +226,7 @@ class FallbackAIEngine:
         builder = HANDLERS.get(topic, HANDLERS["default"])
         reply, checklist, scientific, followups = builder(aqi, emergency)
 
-        pm25 = max(aqi * 0.95, 10.0)
-        dose_avoided = round(pm25 * 0.45 * 2.5, 1)
-        cigs_saved = round(dose_avoided / 396.0, 2)
+        dose_avoided, cigs_saved = estimate_advisory_dosimetry(aqi)
         return AIChatResponse(
             reply=reply,
             emergency_level=emergency,
@@ -238,7 +235,7 @@ class FallbackAIEngine:
             suggested_followups=followups,
             pm25_avoided_ug=dose_avoided,
             cigarettes_saved=cigs_saved,
-            golden_ventilation_window="12:30 PM - 03:30 PM (Convective Solar Mixing)",
+            golden_ventilation_window=GOLDEN_VENTILATION_WINDOW,
             tool_calls_executed=[f"prana_agent_{topic}_protocol", "dosimetry_engine_v2"],
         )
 
@@ -272,31 +269,30 @@ class FallbackAIEngine:
                     "Place a portable DIY fan-filter unit near the main entrance to scrub incoming air",
                 ],
             )
-        else:
-            return VisionAuditResponse(
-                audit_type="room",
-                smog_or_risk_level="Moderate Infiltration Risk (Indoor PM2.5 vulnerable)",
-                detected_elements=[
-                    "Window perimeter joint with potential draft leakage",
-                    "Floor surfaces with settled particulate accumulation",
-                    "Central living/sleeping breathing zone requiring active laminar airflow",
-                    "Proximity to interior doorways and external airflow paths",
-                ],
-                critical_vulnerabilities=[
-                    "Unsealed window frame edges allow fine sub-micron particulates to penetrate through negative building pressure",
-                    "Dry cleaning or fan turbulence may re-suspend coarse dust (PM10) and fine soot (PM2.5)",
-                    "Lack of localized mechanical filtration directly in the sleeping breathing zone",
-                ],
-                actionable_fixes=[
-                    "Apply silicone weatherstripping foam tape along the perimeter of window sashes",
-                    "Switch immediately from dry broom sweeping to damp microfiber wet mopping",
-                    "Position an air cleaner or DIY Corsi-Rosenthal unit 2-3 feet from walls with uninhibited 360-degree intake",
-                    "Keep bedroom doors closed during peak outdoor smog hours to maintain a high-ACH microclimate",
-                ],
-                estimated_indoor_aqi_impact="Implementing these room hacks reduces indoor PM2.5 concentrations by 55% to 75% within 45 minutes.",
-                diy_suggestions=[
-                    "Build a 20-inch Corsi-Rosenthal Box Purifier (CADR ~400 CFM) at 20% the cost of commercial units",
-                    "Install a 14-inch circular cardboard flow shroud on the fan face to eliminate blade vortex backflow",
-                    "Use damp rolled bath towels at the base of exterior doors as zero-cost draft stoppers",
-                ],
-            )
+        return VisionAuditResponse(
+            audit_type="room",
+            smog_or_risk_level="Moderate Infiltration Risk (Indoor PM2.5 vulnerable)",
+            detected_elements=[
+                "Window perimeter joint with potential draft leakage",
+                "Floor surfaces with settled particulate accumulation",
+                "Central living/sleeping breathing zone requiring active laminar airflow",
+                "Proximity to interior doorways and external airflow paths",
+            ],
+            critical_vulnerabilities=[
+                "Unsealed window frame edges allow fine sub-micron particulates to penetrate through negative building pressure",
+                "Dry cleaning or fan turbulence may re-suspend coarse dust (PM10) and fine soot (PM2.5)",
+                "Lack of localized mechanical filtration directly in the sleeping breathing zone",
+            ],
+            actionable_fixes=[
+                "Apply silicone weatherstripping foam tape along the perimeter of window sashes",
+                "Switch immediately from dry broom sweeping to damp microfiber wet mopping",
+                "Position an air cleaner or DIY Corsi-Rosenthal unit 2-3 feet from walls with uninhibited 360-degree intake",
+                "Keep bedroom doors closed during peak outdoor smog hours to maintain a high-ACH microclimate",
+            ],
+            estimated_indoor_aqi_impact="Implementing these room hacks reduces indoor PM2.5 concentrations by 55% to 75% within 45 minutes.",
+            diy_suggestions=[
+                "Build a 20-inch Corsi-Rosenthal Box Purifier (CADR ~400 CFM) at 20% the cost of commercial units",
+                "Install a 14-inch circular cardboard flow shroud on the fan face to eliminate blade vortex backflow",
+                "Use damp rolled bath towels at the base of exterior doors as zero-cost draft stoppers",
+            ],
+        )

@@ -1,39 +1,52 @@
+"""
+Strongly-Typed Pydantic v2 Domain Schemas for Nirmala Amritvayu (निर्मला अमृतवायु).
+Enforces structural contracts, payload boundaries, and safe defaults across all API boundaries.
+"""
+
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
 class FamilyMember(BaseModel):
-    id: str
-    name: str
-    age: int
+    """Profile describing a single household member's respiratory risk profile."""
+
+    id: str = Field(..., min_length=1, max_length=64)
+    name: str = Field(..., min_length=1, max_length=80)
+    age: int = Field(..., ge=0, le=120)
     is_asthmatic: bool = False
     is_pregnant: bool = False
     has_cardiac_issue: bool = False
     is_outdoor_worker_or_student: bool = False
-    daily_outdoor_hours: float = 2.0
+    daily_outdoor_hours: float = Field(default=2.0, ge=0.0, le=24.0)
 
 
 class HouseholdProfile(BaseModel):
-    city: str = "Delhi-NCR"
-    aqi_override: int | None = None
-    housing_type: str = "Apartment (Mid/High-Rise)"  # "Ground Floor Standalone", "Apartment", "Slum/Informal Dwelling"
-    floor_level: int = 4
-    window_sealing: str = "Moderate"  # "Poor (Visible Gaps)", "Moderate", "Tight (Double Glazed)"
-    cooking_fuel: str = "LPG / Induction"  # "LPG / Induction", "Biomass / Kerosene", "Open Kitchen / Poor Exhaust"
+    """Household dwelling, envelope sealing, and inhabitant configuration."""
+
+    city: str = Field(default="Delhi-NCR", min_length=1, max_length=80)
+    aqi_override: int | None = Field(default=None, ge=0, le=1500)
+    housing_type: str = Field(default="Apartment (Mid/High-Rise)", max_length=80)
+    floor_level: int = Field(default=4, ge=0, le=120)
+    window_sealing: str = Field(default="Moderate", max_length=80)
+    cooking_fuel: str = Field(default="LPG / Induction", max_length=80)
     has_air_purifier: bool = False
-    purifier_type: str = "None"  # "None", "Commercial HEPA", "DIY Box Fan", "Both"
-    room_area_sqft: float = 250.0
-    ceiling_height_ft: float = 9.5
-    members: list[FamilyMember] = []
+    purifier_type: str = Field(default="None", max_length=60)
+    room_area_sqft: float = Field(default=250.0, ge=10.0, le=10000.0)
+    ceiling_height_ft: float = Field(default=9.5, ge=5.0, le=30.0)
+    members: list[FamilyMember] = Field(default_factory=list, max_length=20)
 
 
 class CADRCalculationRequest(BaseModel):
-    room_length_ft: float = 16.0
-    room_width_ft: float = 14.0
-    ceiling_height_ft: float = 9.5
-    fan_cfm: float = 450.0
-    filter_type: str = "MERV-13"  # "HEPA-H13", "MERV-13", "MERV-11"
-    num_filters: int = 4  # for Corsi-Rosenthal box: 4 or 5 filters; 1 for single flat attachment
-    target_ach: float = 5.0  # Air Changes per Hour (5 ACH recommended for high pollution)
+    """Room dimensions and fan-filter specifications for CADR sizing."""
+
+    room_length_ft: float = Field(default=16.0, le=500.0)
+    room_width_ft: float = Field(default=14.0, le=500.0)
+    ceiling_height_ft: float = Field(default=9.5, le=100.0)
+    fan_cfm: float = Field(default=450.0, le=10000.0)
+    filter_type: str = Field(default="MERV-13", max_length=40)
+    num_filters: int = Field(default=4, le=24)
+    target_ach: float = Field(default=5.0, le=50.0)
 
 
 class CADRCalculationResponse(BaseModel):
@@ -51,16 +64,16 @@ class CADRCalculationResponse(BaseModel):
 
 
 class ActionLog(BaseModel):
-    action_id: str
-    action_name: str
-    category: str  # "Routine", "Ventilation", "Purification", "Commute", "Heating"
-    adherence_pct: float = 100.0
+    action_id: str = Field(..., max_length=64)
+    action_name: str = Field(..., max_length=120)
+    category: str = Field(..., max_length=64)
+    adherence_pct: float = Field(default=100.0, ge=0.0, le=100.0)
 
 
 class HealthImpactRequest(BaseModel):
     profile: HouseholdProfile
-    current_aqi: int
-    actions_taken: list[str] = []  # list of action IDs
+    current_aqi: int = Field(..., le=1500)
+    actions_taken: list[str] = Field(default_factory=list, max_length=50)
 
 
 class MemberImpact(BaseModel):
@@ -86,12 +99,12 @@ class HealthImpactResponse(BaseModel):
 
 
 class AIChatRequest(BaseModel):
-    message: str
+    message: str = Field(..., min_length=1, max_length=2000)
     profile: HouseholdProfile
-    current_aqi: int
-    conversation_history: list[dict[str, str]] = []
+    current_aqi: int = Field(..., ge=0, le=1500)
+    conversation_history: list[dict[str, str]] = Field(default_factory=list, max_length=20)
     image_base64: str | None = None
-    language: str = "en"  # "en" or "hi"
+    language: Literal["en", "hi"] = "en"
 
 
 class AIChatResponse(BaseModel):
@@ -104,13 +117,13 @@ class AIChatResponse(BaseModel):
     pm25_avoided_ug: float = 0.0
     cigarettes_saved: float = 0.0
     golden_ventilation_window: str | None = None
-    tool_calls_executed: list[str] = []
+    tool_calls_executed: list[str] = Field(default_factory=list)
 
 
 class VisionAuditRequest(BaseModel):
-    image_base64: str
-    audit_type: str = "room"  # "room" (indoor) or "smog" (outdoor visibility)
-    room_notes: str | None = None
+    image_base64: str = Field(..., min_length=1)
+    audit_type: Literal["room", "smog"] = "room"
+    room_notes: str | None = Field(default=None, max_length=500)
     profile: HouseholdProfile | None = None
 
 
@@ -147,11 +160,11 @@ class MultiAgentCommandResponse(BaseModel):
 
 
 class WhatIfRequest(BaseModel):
-    outdoor_aqi: int = 428
-    window_sealing: str = "Moderate"  # "Poor (Visible Gaps)", "Moderate", "Tight (Double Glazed)"
-    cooking_style: str = "Open Frying / Gas"  # "Open Frying / Gas", "Induction with Closed Doors"
+    outdoor_aqi: int = Field(default=428, le=1500)
+    window_sealing: str = Field(default="Moderate", max_length=80)
+    cooking_style: str = Field(default="Open Frying / Gas", max_length=80)
     has_diy_purifier: bool = True
-    delay_commute_hours: float = 0.0  # 0.0 to 3.0 hours delay past inversion peak
+    delay_commute_hours: float = Field(default=0.0, ge=0.0, le=12.0)
     use_n95: bool = True
     active_burning_nearby: bool = False
 
@@ -191,12 +204,12 @@ class RouteNavigationResponse(BaseModel):
 
 
 class DigitalTwinRequest(BaseModel):
-    room_length_ft: float = 16.0
-    room_width_ft: float = 14.0
-    ceiling_height_ft: float = 9.5
-    outdoor_aqi: int = 428
-    sealing_quality: str = "Moderate"
-    purifier_cadr: float = 380.0
+    room_length_ft: float = Field(default=16.0, le=500.0)
+    room_width_ft: float = Field(default=14.0, le=500.0)
+    ceiling_height_ft: float = Field(default=9.5, le=100.0)
+    outdoor_aqi: int = Field(default=428, le=1500)
+    sealing_quality: str = Field(default="Moderate", max_length=80)
+    purifier_cadr: float = Field(default=380.0, le=10000.0)
     purifier_running: bool = True
 
 
@@ -218,9 +231,9 @@ class DigitalTwinResponse(BaseModel):
 
 
 class HindiVoiceRequest(BaseModel):
-    query_text: str
-    current_aqi: int = 428
-    household_city: str = "Delhi-NCR"
+    query_text: str = Field(default="", max_length=1000)
+    current_aqi: int = Field(default=428, ge=0, le=1500)
+    household_city: str = Field(default="Delhi-NCR", min_length=1, max_length=80)
 
 
 class HindiVoiceResponse(BaseModel):
@@ -243,7 +256,7 @@ class TrackerTask(BaseModel):
     status: str
     tabLink: str | None = None
     description: str
-    subtasks: list[TrackerSubtask] = []
+    subtasks: list[TrackerSubtask] = Field(default_factory=list)
     lastUpdated: str
 
 

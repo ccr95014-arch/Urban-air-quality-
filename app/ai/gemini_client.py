@@ -15,12 +15,23 @@ import re
 
 from PIL import Image
 
+from ..models.constants import (
+    ALVEOLAR_DEPOSITION_FRACTION,
+    GOLDEN_VENTILATION_WINDOW,
+    PM25_UG_PER_CIGARETTE,
+)
+from ..models.dosimetry import (
+    aqi_to_pm25,
+    calculate_respiratory_rate,
+    estimate_advisory_dosimetry,
+)
 from ..models.schemas import (
     AIChatRequest,
     AIChatResponse,
     VisionAuditRequest,
     VisionAuditResponse,
 )
+from ..models.simulators import calculate_safe_routes
 from .fallback_engine import (
     FallbackAIEngine,
     _classify_emergency_level,
@@ -57,14 +68,12 @@ def tool_calculate_cadr(room_sqft: float, fan_cfm: float, has_shroud: bool = Tru
 
 def tool_calculate_dosimetry(aqi: int, hours_outdoors: float, age: int = 30, is_asthmatic: bool = False) -> str:
     """Computes inhaled PM2.5 in micrograms, lung deposition mass, and cigarette equivalence."""
-    from ..models.scientific_math import aqi_to_pm25, calculate_respiratory_rate
-
     pm25 = aqi_to_pm25(aqi)
     ve_m3_hr = calculate_respiratory_rate(age)
     asthma_mult = 1.25 if is_asthmatic else 1.0
     inhaled_ug = round(pm25 * ve_m3_hr * hours_outdoors * asthma_mult, 1)
-    cigs = round(inhaled_ug / 396.0, 2)
-    alveolar_ug = round(inhaled_ug * 0.65, 1)
+    cigs = round(inhaled_ug / PM25_UG_PER_CIGARETTE, 2)
+    alveolar_ug = round(inhaled_ug * ALVEOLAR_DEPOSITION_FRACTION, 1)
     return (
         f"Inhaled: {inhaled_ug} µg PM2.5 | Alveolar Deep Lung Deposit: {alveolar_ug} µg | Cigarette Equiv: {cigs} cigs"
     )
@@ -73,21 +82,15 @@ def tool_calculate_dosimetry(aqi: int, hours_outdoors: float, age: int = 30, is_
 def tool_get_ventilation_window(city: str, aqi: int) -> str:
     """Returns the planetary boundary layer solar convective mixing window (Golden Ventilation Window)."""
     return (
-        f"City: {city} (AQI: {aqi}). Golden Ventilation Window: 12:30 PM - 03:30 PM. "
+        f"City: {city} (AQI: {aqi}). Golden Ventilation Window: {GOLDEN_VENTILATION_WINDOW}. "
         "Surface convective solar mixing dilutes PM2.5 by ~40%. Windows must be sealed tightly from 06:00 AM - 10:30 AM."
     )
 
 
 def tool_compare_transit(origin: str, destination: str, aqi: int) -> str:
     """Compares commuter PM2.5 exposure between Underground Metro, Green Corridor, and Arterial Highway."""
-    from ..models.scientific_math import calculate_safe_routes
-
     routes = calculate_safe_routes(origin, destination, aqi)
-    best = routes.routes[0]
-    for r in routes.routes:
-        if r.id == routes.recommended_route_id:
-            best = r
-            break
+    best = next((r for r in routes.routes if r.id == routes.recommended_route_id), routes.routes[0])
     return (
         f"Best Route: {best.name} ({best.transit_type}). Inhaled Dose: {best.inhaled_pm25_ug} µg PM2.5. "
         f"Exposure Tier: {best.exposure_tier}. Cleanest Route Savings: {routes.cleanest_route_savings_ug} µg."
@@ -135,13 +138,26 @@ def _build_chat_context_header(profile, current_aqi: int) -> str:
     )
 
 
+ALLOWED_IMAGE_FORMATS: frozenset[str] = frozenset({"JPEG", "PNG", "WEBP"})
+MAX_DECODED_IMAGE_BYTES: int = 10 * 1024 * 1024
+Image.MAX_IMAGE_PIXELS = 25_000_000
+
+
 def _decode_image_payload(image_base64: str | None):
-    """Safely parses base64-encoded image string into PIL Image."""
+    """Safely decodes, validates format/size, and opens an attached image payload."""
     if not image_base64:
         return None
     try:
-        raw_data = base64.b64decode(image_base64.split(",")[-1])
-        return Image.open(io.BytesIO(raw_data))
+        raw_data = base64.b64decode(image_base64.split(",")[-1], validate=True)
+        if len(raw_data) > MAX_DECODED_IMAGE_BYTES:
+            logger.warning("Rejected oversized decoded image payload.")
+            return None
+        img = Image.open(io.BytesIO(raw_data))
+        if img.format not in ALLOWED_IMAGE_FORMATS:
+            logger.warning(f"Rejected unsupported image format: {img.format}")
+            return None
+        img.load()
+        return img
     except Exception as err:
         logger.warning(f"Failed to process attached image: {err}")
         return None
@@ -207,9 +223,7 @@ def _format_gemini_chat_response(text: str, aqi: int, traces: list[str] | None =
         "What is our optimal cross-ventilation hour today?",
         "Calculate our family's PM2.5 avoidance score.",
     ]
-    pm25 = max(aqi * 0.95, 10.0)
-    dose_avoided = round(pm25 * 0.45 * 2.5, 1)
-    cigs_saved = round(dose_avoided / 396.0, 2)
+    dose_avoided, cigs_saved = estimate_advisory_dosimetry(aqi)
     return AIChatResponse(
         reply=text,
         emergency_level=emergency,
@@ -218,7 +232,7 @@ def _format_gemini_chat_response(text: str, aqi: int, traces: list[str] | None =
         suggested_followups=followups,
         pm25_avoided_ug=dose_avoided,
         cigarettes_saved=cigs_saved,
-        golden_ventilation_window="12:30 PM - 03:30 PM (Convective Solar Mixing)",
+        golden_ventilation_window=GOLDEN_VENTILATION_WINDOW,
         tool_calls_executed=traces or ["tool_calculate_cadr", "tool_get_ventilation_window"],
     )
 
@@ -226,6 +240,28 @@ def _format_gemini_chat_response(text: str, aqi: int, traces: list[str] | None =
 def _extract_vision_lines(text: str) -> list[str]:
     """Extracts non-empty cleaned lines from vision audit text."""
     return [re.sub(r"^[- *#]+|[- *#]+$", "", line).strip() for line in text.split("\n") if line.strip()]
+
+
+def _extract_matching_lines(
+    lines: list[str], keywords: tuple[str, ...], defaults: tuple[str, ...], limit: int
+) -> list[str]:
+    """Selects up to `limit` lines matching any domain keyword, falling back to `defaults`."""
+    matches = [line for line in lines if any(k in line.lower() for k in keywords)][:limit]
+    return matches or list(defaults)
+
+
+VULNERABILITY_KEYWORDS: tuple[str, ...] = ("gap", "draft", "risk", "leak", "infiltrat", "hazard", "source", "dust")
+VULNERABILITY_DEFAULTS: tuple[str, ...] = (
+    "Air infiltration risk detected at window/perimeter interfaces",
+    "Particulate stagnation in ambient breathing zone",
+)
+FIX_KEYWORDS: tuple[str, ...] = ("seal", "tape", "purifi", "mop", "close", "diy", "filter", "install", "shroud")
+FIX_DEFAULTS: tuple[str, ...] = (
+    "Seal window sash perimeters with silicone weatherstripping foam tape",
+    "Use damp microfiber wet mopping instead of dry broom sweeping",
+    "Position air filter 2 feet from walls for uniform 360-degree intake",
+    "Designate safe-haven bedroom with continuous 5+ ACH filtration",
+)
 
 
 def _filter_detected_elements(lines: list[str]) -> list[str]:
@@ -236,28 +272,12 @@ def _filter_detected_elements(lines: list[str]) -> list[str]:
 
 def _filter_critical_vulnerabilities(lines: list[str]) -> list[str]:
     """Extracts particulate leak vulnerabilities from vision output."""
-    keywords = ["gap", "draft", "risk", "leak", "infiltrat", "hazard", "source", "dust"]
-    vulns = [line for line in lines if any(k in line.lower() for k in keywords)][:3]
-    if not vulns:
-        return [
-            "Air infiltration risk detected at window/perimeter interfaces",
-            "Particulate stagnation in ambient breathing zone",
-        ]
-    return vulns
+    return _extract_matching_lines(lines, VULNERABILITY_KEYWORDS, VULNERABILITY_DEFAULTS, limit=3)
 
 
 def _filter_actionable_fixes(lines: list[str]) -> list[str]:
     """Extracts physical remediation fixes from vision output."""
-    keywords = ["seal", "tape", "purifi", "mop", "close", "diy", "filter", "install", "shroud"]
-    fixes = [line for line in lines if any(k in line.lower() for k in keywords)][:4]
-    if not fixes:
-        return [
-            "Seal window sash perimeters with silicone weatherstripping foam tape",
-            "Use damp microfiber wet mopping instead of dry broom sweeping",
-            "Position air filter 2 feet from walls for uniform 360-degree intake",
-            "Designate safe-haven bedroom with continuous 5+ ACH filtration",
-        ]
-    return fixes
+    return _extract_matching_lines(lines, FIX_KEYWORDS, FIX_DEFAULTS, limit=4)
 
 
 def _build_vision_prompt(req: VisionAuditRequest) -> str:
